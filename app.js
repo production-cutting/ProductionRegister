@@ -1473,9 +1473,16 @@
     return out;
   }
 
-  /* plus five percent of the required quantity, per size, rounded to a whole
-     piece: the row that prints as Order Qty +5% */
-  function plus5Of(n) { return Math.round(1.05 * (Number(n) || 0)); }
+  /* The plus five percent figures are worked out on his own sheet and typed in
+     by hand, so they are read from the order and never recalculated here. */
+  function typedPlus5(f) {
+    var out = {};
+    (f.orderSizes || []).forEach(function (s) {
+      var k = String(s.size == null ? '' : s.size).trim();
+      if (k) out[k] = Number(s.qty) || 0;
+    });
+    return out;
+  }
 
   function fuNum(map, size) { var v = map && map[size]; return Number(v) || 0; }
 
@@ -1503,7 +1510,8 @@
 
     function total(list, fn) { return list.reduce(function (n, s) { return n + fn(s); }, 0); }
     var req = sizes.map(function (s) { return s.qty; });
-    var p5 = sizes.map(function (s) { return plus5Of(s.qty); });
+    var p5map = typedPlus5(f);
+    var p5 = sizes.map(function (s) { return p5map[String(s.size)] == null ? null : p5map[String(s.size)]; });
 
     function head() {
       return '<tr><th class="fulab">' + esc(t('Stage')) + '</th>' +
@@ -1513,18 +1521,20 @@
     function row(label, vals, cls, typed, rowKey) {
       return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><th class="fulab">' + esc(t(label)) + '</th>' +
         sizes.map(function (s, i) {
+          if (vals[i] == null) return '<td><i class="fudash">—</i></td>';
           if (typed && editing) {
             return '<td><input class="fuin" inputmode="numeric" data-row="' + rowKey + '" data-size="' + esc(s.size) +
               '" value="' + (vals[i] ? vals[i] : '') + '" aria-label="' + esc(label + ' ' + s.size) + '"></td>';
           }
           return '<td>' + (vals[i] ? esc(String(vals[i])) : '<i class="fudash">—</i>') + '</td>';
         }).join('') +
-        '<td class="futot">' + esc(String(total(sizes, function (s, i2) { return vals[sizes.indexOf(s)] || 0; }))) + '</td></tr>';
+        '<td class="futot">' + esc(String(vals.reduce(function (n, v) { return n + (v == null ? 0 : v); }, 0))) + '</td></tr>';
     }
     var cutV = sizes.map(function (s) { return fuNum(cut, s.size); });
     var printV = sizes.map(function (s) { return fuNum(printing, s.size); });
     var sewV = sizes.map(function (s) { return fuNum(sewing, s.size); });
-    var remV = sizes.map(function (s, i) { return p5[i] - cutV[i]; });
+    /* Remaining is the typed plus five percent minus what was actually cut */
+    var remV = sizes.map(function (s, i) { return p5[i] == null ? null : p5[i] - cutV[i]; });
 
     page.innerHTML =
       '<div class="ocard-head rise">' +
@@ -1663,7 +1673,10 @@
             '<tr><th class="fulab">' + esc(t('Cutting')) + '</th>' +
               sizes.map(function (x) { return '<td>' + ((Number(ratio[x.size]) || 0) * s.layers || '—') + '</td>'; }).join('') + '</tr>' +
             '<tr><th class="fulab">' + esc(t('Remaining')) + '</th>' +
-              sizes.map(function (x, i) { return '<td>' + (p5[i] - (Number(ratio[x.size]) || 0) * s.layers) + '</td>'; }).join('') + '</tr>' +
+              sizes.map(function (x, i) {
+                if (p5[i] == null) return '<td><i class="fudash">—</i></td>';
+                return '<td>' + (p5[i] - (Number(ratio[x.size]) || 0) * s.layers) + '</td>';
+              }).join('') + '</tr>' +
             '</tbody></table></div>' +
             '<div class="spsave"><button class="btn" type="button" data-spratio="' + esc(s.id) + '">' + esc(t('Save ratio')) + '</button></div>'
         : '') +
@@ -1696,7 +1709,8 @@
     if (!box) return;
     var f = r.fields || {};
     var sizes = orderSizesOf(f);
-    var p5 = sizes.map(function (s) { return plus5Of(s.qty); });
+    var p5map = typedPlus5(f);
+    var p5 = sizes.map(function (s) { return p5map[String(s.size)] == null ? null : p5map[String(s.size)]; });
     var list = spreadsOf(r.id);
     if (list === null) {
       box.innerHTML = '<div class="note">' + esc(t('Loading')) + '</div>';
