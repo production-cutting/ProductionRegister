@@ -203,6 +203,7 @@ html[dir="rtl"] .tb .num { text-align: left; }
 }
 
 .szcustom[hidden] { display: none !important; }
+.fld[hidden] { display: none !important; }
 
 /* --------------------------------------------------------------- orders */
 .toolbar { display: flex; flex-direction: column; gap: 10px; }
