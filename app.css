@@ -518,8 +518,13 @@ html[data-style="flat"] { --gate-ac: #ff5a1e; --gate-ink: #fff; }
    The header's account area is the dashboard's own: the theme switch, the
    appearance button and the .who menu, all styled by dash.css. Only what this
    site adds is set here. */
-/* the sidebar carries the brand mark and the nav: no account text there now */
-.side .brand { padding: 0 6px 10px; }
+/* the sidebar block: the signed-in person's avatar, full name and role */
+.side .brand { padding: 0 6px 12px; align-items: center; }
+.side .brand .av { flex: 0 0 auto; }
+.side .brand-who { display: flex; flex-direction: column; gap: 2px; }
+.side .brand-who b { font-size: var(--fs-13); font-weight: 600; color: var(--tx); line-height: 1.2; }
+.side .brand-who span { font-size: var(--fs-10); letter-spacing: .08em; text-transform: uppercase;
+  color: color-mix(in srgb, var(--tx) 70%, var(--bg)); }
 /* dash.css lays the nav links out with display:flex, which beats the browser's
    own rule for [hidden]; the admin-only links are hidden by role, so the rule
    has to win here too. */
