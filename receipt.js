@@ -6,6 +6,7 @@
 
   var API = 'https://production-register-api.mahmoudelsayed517.workers.dev';
   var TOKEN_KEY = 'pr-token';
+  var NAME = 'Production Register';
 
   /* column order for the size table, letter sizes first then the ratio sizes */
   var ORDER = ['XXS 1-2', 'XS 2-3', 'S 3-4', 'M 4-5', 'L 5-6', 'XL 6-7', '2XL 7-8',
@@ -114,7 +115,7 @@
 
     return '' +
       '<div class="pr-top">' +
-        '<div class="pr-brand"><i>M</i><span>Cutting Production</span></div>' +
+        '<div class="pr-brand"><i>M</i><span>' + esc(NAME) + '</span></div>' +
         '<div class="pr-ems"><b>EMS</b></div>' +
         '<div class="pr-date">' +
           '<div><em>Printing Date</em><strong>' + esc(fmtDate(new Date().toISOString().slice(0, 10))) + '</strong>' +
