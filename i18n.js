@@ -48,6 +48,48 @@
       'Your entries will appear here as you add them.': 'قيودك هتظهر هنا أول ما تضيفها.',
       'You are signed in.': 'إنت مسجل دخول.',
       'Your account': 'حسابك',
+      'Other': 'أخرى',
+      'Short': 'شورت',
+      'Sweatshirt': 'سويت شيرت',
+      'Hoodie': 'هودي',
+      'T-shirt': 'تي شيرت',
+      'Pants': 'بنطلون',
+      'Adults': 'مقاسات الشباب والكبار',
+      'Kids': 'المقاسات الصغيرة والأطفال',
+      'Tap a size to add it': 'اضغط على المقاس عشان تضيفه',
+      'Add a custom size': 'إضافة مقاس مخصص',
+      'Custom size': 'مقاس مخصص',
+      'Size name': 'اسم المقاس',
+      'Chosen sizes': 'المقاسات المختارة',
+      'More details': 'تفاصيل إضافية',
+      'Required': 'مطلوب',
+      'Fill the required fields first.': 'كمّل الحقول المطلوبة الأول.',
+      'Model': 'الموديل',
+      'Colour': 'اللون',
+      'PO Number': 'رقم الـPO',
+      'Laying No': 'رقم الفرشة',
+      'BATCH': 'الدفعة',
+      'Order Qty + 5%': 'كمية الأوردر + 5%',
+      'Cut Qty': 'كمية القص',
+      'Sorting In Date': 'تاريخ دخول الفرز',
+      'Sorting Out Date': 'تاريخ خروج الفرز',
+      'Type': 'النوع',
+      'Ribana': 'ريبانا',
+      'Suprem': 'سوبريم',
+      'Quantity': 'الكمية',
+      'Add size': 'أضف مقاس',
+      'Save entry': 'حفظ القيد',
+      'Saved': 'اتحفظ',
+      'Size': 'المقاس',
+      'Pick a model': 'اختار موديل',
+      'Pick a colour': 'اختار لون',
+      'Pick a type': 'اختار نوع',
+      'Sizes and quantity': 'المقاسات والكمية',
+      'Entry': 'قيد',
+      'Remove': 'شيل',
+      'Model and PO': 'الموديل والـPO',
+      'Dates and type': 'التواريخ والنوع',
+      'Fabric': 'القماش',
 
       /* words the entry tables use */
       'Loading': 'جاري التحميل',
@@ -118,6 +160,48 @@
       'Your entries will appear here as you add them.': 'Kayıtlarınız ekledikçe burada görünecek.',
       'You are signed in.': 'Giriş yaptınız.',
       'Your account': 'Hesabınız',
+      'Other': 'Diğer',
+      'Short': 'Şort',
+      'Sweatshirt': 'Sweatshirt',
+      'Hoodie': 'Kapüşonlu',
+      'T-shirt': 'Tişört',
+      'Pants': 'Pantolon',
+      'Adults': 'Yetişkin bedenleri',
+      'Kids': 'Çocuk bedenleri',
+      'Tap a size to add it': 'Eklemek için bir bedene dokunun',
+      'Add a custom size': 'Özel beden ekle',
+      'Custom size': 'Özel beden',
+      'Size name': 'Beden adı',
+      'Chosen sizes': 'Seçilen bedenler',
+      'More details': 'Ek ayrıntılar',
+      'Required': 'Zorunlu',
+      'Fill the required fields first.': 'Önce zorunlu alanları doldurun.',
+      'Model': 'Model',
+      'Colour': 'Renk',
+      'PO Number': 'PO numarası',
+      'Laying No': 'Serim no',
+      'BATCH': 'Parti',
+      'Order Qty + 5%': 'Sipariş adedi + %5',
+      'Cut Qty': 'Kesilen adet',
+      'Sorting In Date': 'Ayıklama giriş tarihi',
+      'Sorting Out Date': 'Ayıklama çıkış tarihi',
+      'Type': 'Tür',
+      'Ribana': 'Ribana',
+      'Suprem': 'Suprem',
+      'Quantity': 'Miktar',
+      'Add size': 'Beden ekle',
+      'Save entry': 'Kaydı kaydet',
+      'Saved': 'Kaydedildi',
+      'Size': 'Beden',
+      'Pick a model': 'Model seçin',
+      'Pick a colour': 'Renk seçin',
+      'Pick a type': 'Tür seçin',
+      'Sizes and quantity': 'Bedenler ve miktar',
+      'Entry': 'Kayıt',
+      'Remove': 'Kaldır',
+      'Model and PO': 'Model ve PO',
+      'Dates and type': 'Tarihler ve tür',
+      'Fabric': 'Kumaş',
 
       /* words the entry tables use */
       'Loading': 'Yükleniyor',
@@ -156,7 +240,7 @@
   };
 
   var LANG_KEY = 'pr-lang';
-  var lang = 'en';
+  var lang = 'ar';
 
   function t(s) {
     var d = D[lang];
@@ -170,10 +254,9 @@
     if (!raw) return;
     var host = n.parentElement;
     if (host && host.closest && host.closest('[data-i18n-skip]')) return;
-    var core = raw.trim();
-    if (!core || !/[A-Za-z]/.test(core)) return;
     if (n.__en === undefined) n.__en = raw;
     var en = n.__en, enCore = en.trim();
+    if (!enCore || !/[A-Za-z]/.test(enCore)) return;
     var rep = t(enCore);
     n.nodeValue = rep === enCore ? en : en.replace(enCore, rep);
   }
@@ -184,10 +267,11 @@
     for (var i = 0; i < ATTRS.length; i++) {
       var a = ATTRS[i];
       var v = el.getAttribute && el.getAttribute(a);
-      if (!v || !/[A-Za-z]/.test(v)) continue;
+      if (!v) continue;
       var key = '__en_' + a;
       if (el[key] === undefined) el[key] = v;
       var base = el[key];
+      if (!base || !/[A-Za-z]/.test(base)) continue;
       var rep = t(base.trim());
       el.setAttribute(a, rep === base.trim() ? base : rep);
     }
@@ -233,7 +317,7 @@
   }
 
   function restore() {
-    var saved = 'en';
+    var saved = 'ar';
     try { saved = localStorage.getItem(LANG_KEY) || 'en'; } catch (e) {}
     setLang(saved);
   }
