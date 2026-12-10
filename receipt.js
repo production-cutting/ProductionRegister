@@ -35,7 +35,8 @@
     });
   }
 
-  function num(n) { var v = Number(n) || 0; return v ? v.toLocaleString('en-US') : ''; }
+  /* plain figures, exactly as recorded: no separators, no rounding */
+  function num(n) { var v = Number(n) || 0; return v ? String(v) : ''; }
 
   function get(path) {
     var tk = token();
@@ -113,7 +114,7 @@
   function totalRow(map, cols) {
     var total = 0;
     var cells = cols.map(function (c) { total += map[c] || 0; return '<td></td>'; }).join('');
-    return '<tr><td>Total</td>' + cells + '<td></td><td>' + num(total) + '</td></tr>';
+    return '<tr class="tot"><td>Total</td>' + cells + '<td></td><td>' + num(total) + '</td></tr>';
   }
 
   function layingRows(list, cols) {
