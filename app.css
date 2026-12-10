@@ -282,3 +282,67 @@ html[dir="rtl"] .searchbox input { padding: 9px 32px 9px 11px; }
 /* the two per-size figures on the order form */
 .laying.sblock { background: transparent; border-style: dashed; }
 .sbtitle { margin: 0; font-size: var(--fs-12); font-weight: 600; color: var(--tx); }
+
+/* ---------- people tiles: photo, or initials in the monogram's tile ---------- */
+.av { display: inline-grid; place-items: center; flex: 0 0 auto; overflow: hidden;
+  border-radius: calc(9px * var(--rk)); line-height: 1;
+  background: linear-gradient(160deg, var(--ac2), var(--ac3)); color: #1a0d06;
+  font-weight: 700; letter-spacing: .02em;
+  box-shadow: 0 4px 14px -8px color-mix(in srgb, var(--ac) 90%, transparent); }
+.av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.av.s20 { width: 20px; height: 20px; font-size: 8px; border-radius: calc(6px * var(--rk)); box-shadow: none; }
+.av.s24 { width: 24px; height: 24px; font-size: 9px; border-radius: calc(7px * var(--rk)); box-shadow: none; }
+.av.s34 { width: 34px; height: 34px; font-size: 12px; }
+.av.xl { width: 76px; height: 76px; font-size: 24px; border-radius: calc(18px * var(--rk)); }
+.avslot { margin-left: auto; display: flex; align-items: center; }
+.brand-who { min-width: 0; }
+.whoin { display: inline-flex; align-items: center; gap: 7px; }
+.owho { display: inline-flex; align-items: center; gap: 5px; color: var(--mut); }
+.rolebadge { font-style: normal; font-size: var(--fs-10); letter-spacing: .08em; text-transform: uppercase;
+  padding: 2px 6px; border-radius: calc(6px * var(--rk)); color: var(--ac-text);
+  background: color-mix(in srgb, var(--ac) 14%, transparent); border: 1px solid color-mix(in srgb, var(--ac) 26%, transparent); }
+.rowact { text-align: right; }
+
+/* ---------- profile ---------- */
+.prof-head { display: flex; align-items: center; gap: 16px; padding: 12px 0 4px; }
+.prof-who { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.prof-who > b { font-size: var(--fs-15); }
+.prof-who > span { font-size: var(--fs-11); color: var(--dim); }
+.prof-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.prof-sep { height: 1px; background: var(--line); margin: 18px 0 16px; }
+.prof-h { font-size: var(--fs-13); margin: 0 0 10px; }
+.prof-form { display: grid; gap: 2px; max-width: 420px; }
+.hint { font-size: var(--fs-11); color: var(--dim2); margin-top: 6px; }
+.pnote { margin: 4px 0 10px; padding: 10px 12px; border-radius: calc(9px * var(--rk));
+  font-size: var(--fs-12); color: var(--ac-text);
+  background: color-mix(in srgb, var(--ac) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ac) 30%, transparent); }
+
+/* ---------- dialog ---------- */
+.dlg { position: fixed; inset: 0; z-index: 320; display: grid; place-items: center; padding: 20px;
+  background: rgba(4, 4, 6, .74); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.dlg-card { width: min(430px, 100%); background: var(--panel); border: 1px solid var(--line2);
+  border-radius: calc(14px * var(--rk)); padding: 18px 18px 16px;
+  box-shadow: 0 26px 60px -30px #000, 0 0 40px -26px var(--ac); }
+.dlg-h { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.dlg-h b { font-size: var(--fs-15); }
+.dlg-x { margin-left: auto; width: 28px; height: 28px; border-radius: calc(8px * var(--rk));
+  border: 1px solid var(--line); background: var(--soft); color: var(--mut); font-size: 17px; line-height: 1; }
+.dlg-p { font-size: var(--fs-12); color: var(--mut); margin: 0 0 14px; }
+.dlg-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+.dlg-out { margin-top: 12px; padding: 12px; border-radius: calc(10px * var(--rk));
+  background: var(--soft); border: 1px solid var(--line2); font-size: var(--fs-12); color: var(--mut); }
+.pwline { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.pwline code { flex: 1; font: 600 15px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--tx); letter-spacing: .06em; word-break: break-all; }
+@media (max-width: 560px) {
+  .prof-head { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .av.xl { width: 64px; height: 64px; font-size: 20px; }
+}
+
+.rolebadge.own { color: #ffd9a8; background: color-mix(in srgb, #ffb457 16%, transparent);
+  border-color: color-mix(in srgb, #ffb457 34%, transparent); }
+.rolebadge.adm { color: var(--ac-text); }
+.rolesel { padding: 5px 8px; border-radius: calc(8px * var(--rk)); border: 1px solid var(--line2);
+  background: var(--soft); color: var(--tx); font-size: var(--fs-11); margin-right: 8px; }
+.rowact { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
