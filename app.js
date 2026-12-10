@@ -118,7 +118,8 @@
     photo_big: 'That picture is too big. Pick one under 8 MB.',
     bad_current: 'That is not your current password.',
     no_user: 'That account is gone.',
-    not_admin: 'Only the admin can do that.'
+    not_admin: 'Only the admin can do that.',
+    laying_taken: 'That laying number is already recorded for this model. Pick another.'
   };
 
   function words(code, fallback) {
@@ -144,6 +145,7 @@
         if (!res.ok) {
           var err = new Error(words(data && data.error, data && data.message));
           err.code = (data && data.error) || 'http_' + res.status;
+          err.layingNo = (data && data.laying_no) || '';
           err.status = res.status;
           throw err;
         }
@@ -474,6 +476,7 @@
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>'
           : '') +
       '</div>' +
+      (isLaying ? '<p class="lnoerr" hidden></p>' : '') +
       '<div class="szgroup"><span class="szgl">' + esc(t('Adults')) + '</span>' +
         '<div class="chips">' + SIZE_ADULTS.map(chip).join('') + '</div></div>' +
       '<div class="szgroup"><span class="szgl">' + esc(t('Kids')) + '</span>' +
@@ -554,6 +557,7 @@
 
     $('fModel').addEventListener('change', function () {
       syncColours();
+      clearLayingErrors();
       var tp = typeFor(this.value);
       if (tp) pickType(tp);
     });
@@ -563,7 +567,12 @@
     });
     $('addLaying').addEventListener('click', function () { addLaying(); });
     $('layings').addEventListener('click', onLayingClick);
-    $('layings').addEventListener('input', syncTotals);
+    $('layings').addEventListener('input', function (ev) {
+      syncTotals(ev);
+      if (ev.target && ev.target.classList && ev.target.classList.contains('lno')) {
+        clearLayingErrors(ev.target.closest('.laying'));
+      }
+    });
     ['orderSizes', 'cutSizes'].forEach(function (id) {
       var box = $(id);
       if (!box) return;
@@ -571,6 +580,40 @@
       box.addEventListener('input', syncTotals);
     });
     $('entryForm').addEventListener('submit', saveEntry);
+  }
+
+  /* The server refuses a laying number that another model record already holds.
+     The message lands on the block whose number it is, not in a toast, and it
+     stays there until that number is changed. */
+  function flagLayingNo(no, message) {
+    var first = null;
+    var blocks = document.querySelectorAll('.laying[data-i]');
+    for (var i = 0; i < blocks.length; i++) {
+      var block = blocks[i];
+      var inp = block.querySelector('.lno');
+      if (!inp) continue;
+      var val = (inp.value || '').trim() || String(i + 1);
+      if (String(val) !== String(no)) continue;
+      inp.classList.add('bad');
+      var err = block.querySelector('.lnoerr');
+      if (err) { err.textContent = message; err.hidden = false; }
+      if (!first) first = inp;
+    }
+    if (first) {
+      first.focus();
+      if (first.scrollIntoView) first.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  }
+
+  function clearLayingErrors(only) {
+    var blocks = only ? [only] : Array.prototype.slice.call(document.querySelectorAll('.laying[data-i]'));
+    blocks.forEach(function (block) {
+      if (!block) return;
+      var inp = block.querySelector('.lno');
+      var err = block.querySelector('.lnoerr');
+      if (inp) inp.classList.remove('bad');
+      if (err) { err.hidden = true; err.textContent = ''; }
+    });
   }
 
   function addLaying() {
@@ -760,6 +803,11 @@
       else setView('orders');
     }).catch(function (err) {
       btn.disabled = false;
+      if (err.code === 'laying_taken') {
+        note.textContent = '';
+        flagLayingNo(err.layingNo || '', err.message);
+        return;
+      }
       note.textContent = err.message;
       if (err.status === 401) leaveApp(err.message);
     });
