@@ -39,6 +39,9 @@
     fuEdit: null,
     spreads: {},
     spEdit: null,
+    scTab: 'spread',
+    scList: null,
+    scSpread: null,
     focusSearch: false
   };
 
@@ -623,7 +626,7 @@
 
   /* ---------------------------------------------------------------- views */
 
-  var TITLES = { home: 'Home', orders: 'Orders', models: 'Models', mine: 'My entries', entry: 'Add order', order: 'Order', all: 'All entries', people: 'People', profile: 'Profile' };
+  var TITLES = { home: 'Home', orders: 'Orders', models: 'Models', mine: 'My entries', entry: 'Add order', order: 'Order', spread: 'Spreading', all: 'All entries', people: 'People', profile: 'Profile' };
 
   /* ------------------------------------------------------------- avatars */
 
@@ -713,6 +716,7 @@
     else if (view === 'models') renderModels();
     else if (view === 'entry') renderEntry();
     else if (view === 'order') renderOrder();
+    else if (view === 'spread') renderSpreadScreen();
     else if (view === 'mine') renderMine();
     else if (view === 'all') renderAll();
     else if (view === 'people') renderPeople();
@@ -1772,6 +1776,170 @@
     });
   }
 
+  /* ------------------------------------------- spreading and cutting screen
+     One page, two tabs, the same form on both: type the spread code (the
+     spread number, or the spread number with a cut suffix), pick it from the
+     list under the box, then say how many layers, on which table and by whom. */
+  var SCREEN_TABS = [
+    { id: 'spread', label: 'Record spreading' },
+    { id: 'cut', label: 'Record cutting' }
+  ];
+
+  function spreadTab() { return state.scTab === 'cut' ? 'cut' : 'spread'; }
+
+  function renderSpreadScreen() {
+    var page = $('page');
+    var tab = spreadTab();
+    page.innerHTML =
+      '<section class="card pad rise scsec">' +
+        '<div class="phead"><h2>' + esc(t('Spreading and cutting')) + '</h2>' +
+          '<span class="sub">' + esc(t('Type the spread code, then say how many layers were done.')) + '</span></div>' +
+        '<div class="seg sctabs" id="scTabs">' +
+          SCREEN_TABS.map(function (x) {
+            return '<button type="button" data-tab="' + x.id + '"' + (x.id === tab ? ' class="on"' : '') + '>' + esc(t(x.label)) + '</button>';
+          }).join('') +
+        '</div>' +
+        '<label class="fld sccode"><span>' + esc(t('Spread code')) + '</span>' +
+          '<input id="scCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="' +
+            esc(t('12 or 12-cut')) + '"></label>' +
+        '<div class="scmsg" id="scMsg" hidden></div>' +
+        '<div id="scPick"></div>' +
+        '<div id="scCard"></div>' +
+      '</section>';
+    applyI18n(page);
+
+    $('scTabs').addEventListener('click', function (ev) {
+      var b = ev.target.closest('button[data-tab]');
+      if (!b) return;
+      state.scTab = b.getAttribute('data-tab');
+      state.scSpread = null;
+      renderSpreadScreen();
+    });
+    var box = $('scCode');
+    if (box) {
+      box.addEventListener('input', function () { resolveSpread(this.value); });
+      box.focus();
+    }
+    drawSpreadPick();
+    if (state.scSpread) drawSpreadCard(state.scSpread);
+  }
+
+  function scMsg(text, cls) {
+    var m = $('scMsg');
+    if (!m) return;
+    if (!text) { m.hidden = true; m.textContent = ''; m.className = 'scmsg'; return; }
+    m.hidden = false;
+    m.textContent = text;
+    m.className = 'scmsg' + (cls ? ' ' + cls : '');
+  }
+
+  /* the spreads to pick from, under the code box */
+  function drawSpreadPick() {
+    var box = $('scPick');
+    if (!box) return;
+    var list = state.scList;
+    if (!list) {
+      box.innerHTML = '';
+      api('/api/spreads').then(function (d) {
+        state.scList = d.spreads || [];
+        drawSpreadPick();
+      }).catch(function () { state.scList = []; });
+      return;
+    }
+    if (!list.length) { box.innerHTML = ''; return; }
+    box.innerHTML = '<div class="scpicks">' + list.map(function (s) {
+      return '<button type="button" class="scpick" data-code="' + esc(s.number) + '">' +
+        '<b>' + esc(t('Spread')) + ' ' + esc(s.number) + '</b>' +
+        '<span>' + esc(s.po || '') + (s.model ? ' · ' + esc(s.model) : '') + (s.kind ? ' · ' + esc(s.kind) : '') + '</span>' +
+        '<em>' + s.spread_done + ' / ' + s.layers + '</em></button>';
+    }).join('') + '</div>';
+    box.querySelectorAll('.scpick').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var c = $('scCode');
+        if (c) c.value = b.getAttribute('data-code') + (spreadTab() === 'cut' ? '-cut' : '');
+        resolveSpread(c ? c.value : '');
+      });
+    });
+  }
+
+  var scTimer = null, scSeq = 0;
+  function resolveSpread(raw) {
+    var code = String(raw || '').trim();
+    state.scSpread = null;
+    var card = $('scCard');
+    if (card) card.innerHTML = '';
+    if (!code) { scMsg(''); return; }
+    var seq = ++scSeq;
+    if (scTimer) clearTimeout(scTimer);
+    scTimer = setTimeout(function () {
+      api('/api/spread-lookup?code=' + encodeURIComponent(code)).then(function (d) {
+        if (seq !== scSeq) return;
+        scMsg('');
+        state.scSpread = d;
+        drawSpreadCard(d);
+      }).catch(function (err) {
+        if (seq !== scSeq) return;
+        scMsg(err.message, 'bad');
+      });
+    }, 220);
+  }
+
+  function drawSpreadCard(d) {
+    var card = $('scCard');
+    if (!card) return;
+    var s = d.spread, o = d.order || {};
+    var tab = spreadTab();
+    var done = tab === 'cut' ? s.cut_done : s.spread_done;
+    var left = Math.max(0, (s.layers || 0) - done);
+    var blocked = tab === 'cut' && !s.spread_done;
+    card.innerHTML =
+      '<div class="sccard">' +
+        '<div class="sccard-h"><b>' + esc(t('Spread')) + ' ' + esc(s.number) + '</b>' +
+          (s.kind ? '<span class="spkind">' + esc(s.kind) + '</span>' : '') +
+          '<span class="scmeta">' + esc(o.po || '') + (o.model ? ' · ' + esc(o.model) : '') + (o.colour ? ' · ' + esc(o.colour) : '') + '</span></div>' +
+        '<div class="spprog"><span>' + esc(t('Spread')) + ' <b>' + s.spread_done + ' / ' + s.layers + '</b></span>' +
+          '<span>' + esc(t('Cut')) + ' <b>' + s.cut_done + ' / ' + s.layers + '</b></span></div>' +
+        (blocked
+          ? '<div class="scmsg bad">' + esc(t('Spread') + ' ' + s.number + ' ' + t('has not been spread yet, so it cannot be cut.')) + '</div>'
+          : '') +
+        '<div class="fgrid">' +
+          fldInput('scLayers', 'Layers done', 'number', left ? String(left) : '') +
+          fldInput('scTable', 'Table number', 'text', '') +
+          fldInput('scWorker', 'Worker name', 'text', '') +
+        '</div>' +
+        '<div class="spsave">' +
+          '<button class="btn pri" type="button" id="scSave"' + (blocked ? ' disabled' : '') + '>' + esc(t('Save')) + '</button>' +
+          '<span class="note" id="scNote"></span></div>' +
+      '</div>';
+    applyI18n(card);
+    if ($('scSave')) $('scSave').addEventListener('click', function () { saveSpreadRecord(d); });
+    var w = $('scWorker');
+    if (w && state.user) w.value = state.user.name || '';
+  }
+
+  function saveSpreadRecord(d) {
+    var note = $('scNote'), btn = $('scSave');
+    var layers = $('scLayers') ? $('scLayers').value : '';
+    var worker = $('scWorker') ? $('scWorker').value : '';
+    var tableNo = $('scTable') ? $('scTable').value : '';
+    if (String(worker).trim() === '') { if (note) note.textContent = t('Write the name of the person who did it.'); return; }
+    if (String(layers).trim() === '' || Number(layers) <= 0) { if (note) note.textContent = t('Write how many layers.'); return; }
+    if (btn) btn.disabled = true;
+    if (note) note.textContent = '';
+    api('/api/spreads/' + d.spread.id + '/records', {
+      method: 'POST',
+      body: { kind: spreadTab(), layers: layers, worker: worker, table_no: tableNo }
+    }).then(function () {
+      toast(t('Saved'));
+      state.scList = null;
+      var code = $('scCode') ? $('scCode').value : '';
+      resolveSpread(code);
+    }).catch(function (err) {
+      if (btn) btn.disabled = false;
+      if (note) note.textContent = err.message;
+      if (err.status === 401) leaveApp(err.message);
+    });
+  }
   function renderModels() {
     var page = $('page');
     page.innerHTML = '<div id="modelsBody"><div class="note" style="padding:18px 0">' + esc(t('Loading')) + '</div></div>';
