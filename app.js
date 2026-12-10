@@ -437,6 +437,9 @@
       '<form class="card pad rise entryform" id="entryForm" novalidate autocomplete="off">' +
         '<div class="phead"><h2>' + esc(t('Add order')) + '</h2></div>' +
 
+        '<label class="fld"><span>' + esc(t('Customer')) + '</span>' +
+          '<input id="fCustomer" type="text" placeholder="' + esc(t('Customer')) + '"></label>' +
+
         '<label class="fld"><span>' + esc(t('PO Number')) + ' <i class="req">*</i></span>' +
           '<input id="fPo" type="text" placeholder="PO-2024-001" autocapitalize="characters" spellcheck="false"></label>' +
 
@@ -627,6 +630,7 @@
       model: model,
       colour: colour,
       po: po,
+      customer: $('fCustomer').value.trim(),
       batch: $('fBatch').value.trim(),
       type: pickedType(),
       inDate: $('fIn').value,
@@ -646,7 +650,6 @@
       body: { date: fields.inDate || todayISO(), qty: qty, fields: fields }
     }).then(function () {
       toast(t('Saved'));
-      state.view = 'orders';
       if (location.hash !== '#orders') location.hash = '#orders';
       else setView('orders');
     }).catch(function (err) {
@@ -695,6 +698,7 @@
       '<div class="ocard-h"><b>' + esc(f.po || '—') + '</b>' +
         '<span class="badge st-' + st + '">' + esc(t(label)) + '</span></div>' +
       '<div class="ocard-meta">' +
+        (f.customer ? '<span class="ocus">' + esc(f.customer) + '</span>' : '') +
         '<span class="omodel">' + esc(f.model || '') + '</span>' +
         '<span class="odot"><i></i>' + esc(f.colour || '') + '</span>' +
         '<span class="oqty">' + esc((Number(r.qty) || 0).toLocaleString('en-US')) + '</span>' +
