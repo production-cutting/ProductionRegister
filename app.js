@@ -664,6 +664,11 @@
   /* What this account may do. The server refuses a switched-off action on its
      own; these helpers only keep the controls in step with the switches. */
   var PERM_KEYS = ['view', 'add', 'edit', 'delete', 'spreads', 'export', 'admin'];
+
+  /* The Spreading screen is parked for now: the code, the server routes and the
+     saved spreads all stay, only the way in is closed. Set this to false to put
+     it back in the sidebar and in the routing. */
+  var SPREAD_HIDDEN = true;
   var PERM_LABEL = {
     view: 'View orders', add: 'Add order', edit: 'Edit order', 'delete': 'Delete order',
     spreads: 'Work with spreads', export: 'Export to Excel', admin: 'See the admin section'
@@ -681,7 +686,7 @@
 
   function setPermNav() {
     var p = permsOf(state.user);
-    [['navEntry', p.add], ['navSpread', p.spreads]].forEach(function (pair) {
+    [['navEntry', p.add], ['navSpread', p.spreads && !SPREAD_HIDDEN]].forEach(function (pair) {
       var el = $(pair[0]);
       if (!el) return;
       el.hidden = !pair[1];
@@ -729,7 +734,7 @@
     if (om) view = 'order';
     if (!TITLES[view]) view = 'home';
     if (!viewAllowed(view)) {
-      toast(t('You do not have permission for that'), true);
+      if (!(view === 'spread' && SPREAD_HIDDEN)) toast(t('You do not have permission for that'), true);
       view = may('view') ? 'home' : 'profile';
     }
     state.view = view;
@@ -760,7 +765,7 @@
   function viewAllowed(view) {
     if (!state.user) return true;
     if (view === 'entry') return may('add');
-    if (view === 'spread') return may('spreads');
+    if (view === 'spread') return !SPREAD_HIDDEN && may('spreads');
     if (view === 'all' || view === 'people') return may('admin');
     if (view === 'orders' || view === 'order' || view === 'mine' || view === 'models') return may('view');
     return true;
