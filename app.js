@@ -599,7 +599,10 @@
             return '<button type="button" class="typebtn" data-type="' + esc(k) + '">' + typeIcon(k) +
               '<span>' + esc(t(k)) + '</span></button>';
           }).join('') +
-        '</div></div>' +
+        '</div>' +
+          '<label class="fld" id="typeOtherWrap" hidden><span>' + esc(t('Type the garment')) + '</span>' +
+            '<input id="fTypeOther" type="text" placeholder="' + esc(t('Jacket, dress, shirt...')) + '" maxlength="40"></label>' +
+        '</div>' +
 
         fldSelect('fColour', 'Colour', coloursFor(''), 'Pick a colour', '', true) +
 
@@ -752,11 +755,26 @@
     for (var i = 0; i < btns.length; i++) {
       btns[i].classList.toggle('on', btns[i].getAttribute('data-type') === kind);
     }
+    /* Other opens a name of his own, so a garment the icons do not carry is
+       still recorded by name */
+    var wrap = $('typeOtherWrap');
+    var inp = $('fTypeOther');
+    if (wrap && inp) {
+      wrap.hidden = kind !== 'Other';
+      if (!wrap.hidden) inp.focus();
+      if (wrap.hidden) inp.value = '';
+    }
   }
 
   function pickedType() {
     var on = document.querySelector('.typebtn.on');
-    return on ? on.getAttribute('data-type') : '';
+    var kind = on ? on.getAttribute('data-type') : '';
+    if (kind === 'Other') {
+      var own = $('fTypeOther');
+      var typed = own ? own.value.trim() : '';
+      return typed || 'Other';
+    }
+    return kind;
   }
 
   function addSize(block, size) {
