@@ -68,7 +68,7 @@ table.pr-tb { width: 100%; border-collapse: collapse; table-layout: fixed; borde
 table.pr-tb th, table.pr-tb td { border: 1px solid #000; text-align: center; font-size: 2.8mm; color: #000; padding: 0 .6mm; }
 table.pr-tb th { height: 9.4mm; font-weight: 700; font-size: 2.7mm; }
 table.pr-tb td { height: 7.2mm; }
-table.pr-tb tr.lay td { height: 9.5mm; }
+table.pr-tb tr.lay td { height: 9.2mm; }
 table.pr-tb td:first-child, table.pr-tb th:first-child { font-weight: 600; }
 table.pr-tb tr.tot td { height: 7.2mm; }
 table.pr-tb td:last-child, table.pr-tb th:last-child { font-weight: 700; }
