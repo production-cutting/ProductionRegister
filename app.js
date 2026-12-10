@@ -33,7 +33,9 @@
     claimRequired: false,
     theme: 'dark',
     corners: 'soft',
-    busy: false
+    busy: false,
+    orderId: null,
+    fuEdit: null
   };
 
   function $(id) { return document.getElementById(id); }
@@ -617,7 +619,7 @@
 
   /* ---------------------------------------------------------------- views */
 
-  var TITLES = { home: 'Home', orders: 'Orders', models: 'Models', mine: 'My entries', entry: 'Add order', all: 'All entries', people: 'People', profile: 'Profile' };
+  var TITLES = { home: 'Home', orders: 'Orders', models: 'Models', mine: 'My entries', entry: 'Add order', order: 'Order', all: 'All entries', people: 'People', profile: 'Profile' };
 
   /* ------------------------------------------------------------- avatars */
 
@@ -684,6 +686,10 @@
   function paintSideAvatar() { paintAccount(); }
 
   function setView(view) {
+    /* #order-12 is one order's own screen: the cutting follow-up and the spreads */
+    var om = /^order-(\d+)$/.exec(String(view || ''));
+    state.orderId = om ? Number(om[1]) : null;
+    if (om) view = 'order';
     if (!TITLES[view]) view = 'home';
     if ((view === 'all' || view === 'people') && !(state.user && state.user.admin)) view = 'mine';
     state.view = view;
@@ -700,6 +706,7 @@
     else if (view === 'orders') renderOrders();
     else if (view === 'models') renderModels();
     else if (view === 'entry') renderEntry();
+    else if (view === 'order') renderOrder();
     else if (view === 'mine') renderMine();
     else if (view === 'all') renderAll();
     else if (view === 'people') renderPeople();
@@ -1227,7 +1234,7 @@
     var st = statusOf(r);
     var label = st === 'full' ? 'Fully cut' : st === 'partial' ? 'Partial' : 'New';
     var layings = (f.layings && f.layings.length) ? f.layings : [];
-    return '<article class="ocard rise" data-id="' + esc(r.id) + '">' +
+    return '<article class="ocard rise" data-id="' + esc(r.id) + '" data-open="' + esc(r.id) + '" role="link" tabindex="0">' +
       '<div class="ocard-h"><b>' + esc(f.po || '—') + '</b>' +
         '<span class="badge st-' + st + '">' + esc(t(label)) + '</span>' +
         '<button class="btn ocard-print" type="button" data-print="' + esc(r.id) + '">' + esc(t('Print receipt')) + '</button>' +
@@ -1412,6 +1419,165 @@
       line('Cut Qty', g.cut.toLocaleString('en-US')) +
       line('Orders', String(g.orders)) +
       '</article>';
+  }
+
+  /* ------------------------------------------------------------- one order
+     The order's own screen. First the cutting follow-up table: what the order
+     asks for, what plus five percent works out at, and the three rows he types
+     as the work moves. Then the order's spreads and the history of what was
+     spread and cut. */
+  function orderById(id) {
+    var list = state.entries || [];
+    for (var i = 0; i < list.length; i++) if (Number(list[i].id) === Number(id)) return list[i];
+    return null;
+  }
+
+  /* the sizes the order was recorded in, in the order they were entered, with
+     the quantity each one carries: the layings are the source, and an order
+     with no layings falls back to its own size block */
+  function orderSizesOf(f) {
+    var out = [], by = {};
+    function add(size, qty) {
+      var k = String(size == null ? '' : size).trim();
+      if (!k) return;
+      if (!by[k]) { by[k] = { size: k, qty: 0 }; out.push(by[k]); }
+      by[k].qty += Number(qty) || 0;
+    }
+    (f.layings || []).forEach(function (l) { (l.sizes || []).forEach(function (s) { add(s.size, s.qty); }); });
+    if (!out.length) (f.orderSizes || []).forEach(function (s) { if (Number(s.qty)) add(s.size, s.qty); });
+    return out;
+  }
+
+  /* plus five percent of the required quantity, per size, rounded to a whole
+     piece: the row that prints as Order Qty +5% */
+  function plus5Of(n) { return Math.round(1.05 * (Number(n) || 0)); }
+
+  function fuNum(map, size) { var v = map && map[size]; return Number(v) || 0; }
+
+  function renderOrder() {
+    var page = $('page');
+    var r = orderById(state.orderId);
+    if (!r) {
+      /* a reload lands here with nothing loaded yet */
+      if (!state.entries) {
+        page.innerHTML = '<div class="note" style="padding:18px 0">' + esc(t('Loading')) + '</div>';
+        api('/api/entries?scope=' + (state.user && state.user.admin ? 'all' : 'mine')).then(function (data) {
+          state.entries = data.entries || [];
+          renderOrder();
+        }).catch(function (err) { page.innerHTML = '<div class="gate-err">' + esc(err.message) + '</div>'; });
+        return;
+      }
+      page.innerHTML = '<div class="card pad">' + emptyCard(t('That order is not here.'), '') + '</div>';
+      return;
+    }
+    var f = r.fields || {};
+    var sizes = orderSizesOf(f);
+    var fu = f.followup || {};
+    var cut = fu.cut || {}, printing = fu.printing || {}, sewing = fu.sewing || {};
+    var editing = Number(state.fuEdit) === Number(r.id);
+
+    function total(list, fn) { return list.reduce(function (n, s) { return n + fn(s); }, 0); }
+    var req = sizes.map(function (s) { return s.qty; });
+    var p5 = sizes.map(function (s) { return plus5Of(s.qty); });
+
+    function head() {
+      return '<tr><th class="fulab">' + esc(t('Stage')) + '</th>' +
+        sizes.map(function (s) { return '<th>' + esc(s.size) + '</th>'; }).join('') +
+        '<th class="futot">' + esc(t('Total')) + '</th></tr>';
+    }
+    function row(label, vals, cls, typed, rowKey) {
+      return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><th class="fulab">' + esc(t(label)) + '</th>' +
+        sizes.map(function (s, i) {
+          if (typed && editing) {
+            return '<td><input class="fuin" inputmode="numeric" data-row="' + rowKey + '" data-size="' + esc(s.size) +
+              '" value="' + (vals[i] ? vals[i] : '') + '" aria-label="' + esc(label + ' ' + s.size) + '"></td>';
+          }
+          return '<td>' + (vals[i] ? esc(String(vals[i])) : '<i class="fudash">—</i>') + '</td>';
+        }).join('') +
+        '<td class="futot">' + esc(String(total(sizes, function (s, i2) { return vals[sizes.indexOf(s)] || 0; }))) + '</td></tr>';
+    }
+    var cutV = sizes.map(function (s) { return fuNum(cut, s.size); });
+    var printV = sizes.map(function (s) { return fuNum(printing, s.size); });
+    var sewV = sizes.map(function (s) { return fuNum(sewing, s.size); });
+    var remV = sizes.map(function (s, i) { return p5[i] - cutV[i]; });
+
+    page.innerHTML =
+      '<div class="ocard-head rise">' +
+        '<button class="btn" type="button" id="ordBack">' + esc(t('Back')) + '</button>' +
+        '<div class="ocard-title"><b>' + esc(f.po || '—') + '</b>' +
+          '<span>' + esc(f.model || '') + (f.colour ? ' · ' + esc(f.colour) : '') + (f.type ? ' · ' + esc(t(f.type)) : '') + '</span></div>' +
+        '<button class="btn pri" type="button" data-print="' + esc(r.id) + '">' + esc(t('Print receipt')) + '</button>' +
+      '</div>' +
+
+      '<section class="card pad rise fut">' +
+        '<div class="phead"><h2>' + esc(t('Cutting follow-up')) + '</h2>' +
+          '<span class="sub">' + esc(t('Required, plus five percent, and what was actually cut, printed and sewn.')) + '</span>' +
+          '<div class="spacer"></div>' +
+          (editing
+            ? '<button class="btn pri" type="button" id="fuSave">' + esc(t('Save')) + '</button>' +
+              '<button class="btn" type="button" id="fuCancel">' + esc(t('Cancel')) + '</button>'
+            : '<button class="btn" type="button" id="fuEdit">' + esc(t('Edit the numbers')) + '</button>') +
+        '</div>' +
+        (sizes.length
+          ? '<div class="fuwrap"><table class="futab"><thead>' + head() + '</thead><tbody>' +
+              row('Required quantity', req, 'req') +
+              row('Order Qty +5%', p5, 'p5') +
+              row('Actually cut', cutV, '', true, 'cut') +
+              row('Printing Qty', printV, '', true, 'printing') +
+              row('Sewing Qty', sewV, '', true, 'sewing') +
+              row('Remaining', remV, 'rem') +
+            '</tbody></table></div>'
+          : '<div class="note">' + esc(t('This order has no sizes recorded yet.')) + '</div>') +
+        '<span class="hint" id="fuNote"></span>' +
+      '</section>' +
+
+      '<section class="card pad rise fut">' +
+        '<div class="phead"><h2>' + esc(t('Spreads')) + '</h2>' +
+          '<span class="sub">' + esc(t('Each spread, its ratio per size, and what is left of the order.')) + '</span></div>' +
+        '<div class="note">' + esc(t('Spreads come next.')) + '</div>' +
+      '</section>';
+    applyI18n(page);
+
+    if ($('ordBack')) $('ordBack').addEventListener('click', function () { location.hash = '#orders'; });
+    if ($('fuEdit')) $('fuEdit').addEventListener('click', function () { state.fuEdit = r.id; renderOrder(); });
+    if ($('fuCancel')) $('fuCancel').addEventListener('click', function () { state.fuEdit = null; renderOrder(); });
+    if ($('fuSave')) $('fuSave').addEventListener('click', function () { saveFollowup(r); });
+  }
+
+  /* every size of the three typed rows is written in one go */
+  function saveFollowup(r) {
+    var btn = $('fuSave');
+    var note = $('fuNote');
+    var maps = { cut: {}, printing: {}, sewing: {} };
+    var inputs = document.querySelectorAll('.fuin');
+    for (var i = 0; i < inputs.length; i++) {
+      var el = inputs[i];
+      var row = el.getAttribute('data-row');
+      var size = el.getAttribute('data-size');
+      var v = String(el.value || '').trim();
+      if (v === '') continue;
+      var n = Number(v);
+      if (!isFinite(n) || n < 0) {
+        if (note) note.textContent = t('Every quantity has to be a number, and none of them can be below zero.');
+        el.focus();
+        return;
+      }
+      maps[row][size] = Math.round(n);
+    }
+    if (btn) btn.disabled = true;
+    if (note) note.textContent = '';
+    api('/api/entries/' + r.id + '/followup', { method: 'POST', body: maps }).then(function (data) {
+      var entry = data && data.entry;
+      var list = state.entries || [];
+      for (var j = 0; j < list.length; j++) if (Number(list[j].id) === Number(r.id)) list[j] = entry;
+      state.fuEdit = null;
+      toast(t('Saved'));
+      renderOrder();
+    }).catch(function (err) {
+      if (btn) btn.disabled = false;
+      if (note) note.textContent = err.message;
+      if (err.status === 401) leaveApp(err.message);
+    });
   }
 
   function renderModels() {
@@ -1980,7 +2146,19 @@
     });
     $('page').addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-del]');
-      if (b) deleteEntry(b.getAttribute('data-del'));
+      if (b) { deleteEntry(b.getAttribute('data-del')); return; }
+      /* a card opens that order's own screen; its buttons still do their own job */
+      var card = ev.target.closest('[data-open]');
+      if (card && !ev.target.closest('button') && !ev.target.closest('a')) {
+        var id = card.getAttribute('data-open');
+        if (location.hash !== '#order-' + id) location.hash = '#order-' + id;
+        else setView('order-' + id);
+      }
+    });
+    $('page').addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Enter') return;
+      var card = ev.target.closest && ev.target.closest('[data-open]');
+      if (card) { location.hash = '#order-' + card.getAttribute('data-open'); }
     });
     window.addEventListener('hashchange', function () {
       var view = (location.hash || '#home').slice(1);
