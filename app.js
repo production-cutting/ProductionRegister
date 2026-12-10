@@ -1349,7 +1349,7 @@
     var u = state.user || {};
     var page = $('page');
     page.innerHTML =
-      '<section class="card pad rise">' +
+      '<section class="card pad rise prof-top">' +
         '<div class="phead"><h2>' + esc(t('Your profile')) + '</h2></div>' +
         (u.must_change
           ? '<div class="pnote" id="mustChange">' + esc(t('The admin set a new password for you. Set your own below.')) + '</div>'
@@ -1368,9 +1368,10 @@
             '<span class="hint">' + esc(t('Square crop, taken from the middle of the picture.')) + '</span>' +
           '</div>' +
         '</div>' +
-        '<div class="prof-sep"></div>' +
-        '<h3 class="prof-h">' + esc(t('Change password')) + '</h3>' +
-        '<div class="prof-form">' +
+      '</section>' +
+      '<details class="card acc" id="accPw">' +
+        '<summary><span>' + esc(t('Change password')) + '</span></summary>' +
+        '<div class="acc-bd prof-form">' +
           '<label class="fld"><span>' + esc(t('Current password')) + '</span>' +
             '<input id="pwCur" type="password" autocomplete="current-password"></label>' +
           '<label class="fld"><span>' + esc(t('New password')) + '</span>' +
@@ -1379,8 +1380,10 @@
             '<input id="pwNew2" type="password" autocomplete="new-password"></label>' +
           '<div class="prof-actions"><button class="btn pri" id="pwSave" type="button">' + esc(t('Save password')) + '</button></div>' +
         '</div>' +
-        '<div class="prof-sep"></div>' +
-        '<h3 class="prof-h">' + esc(t('Design')) + '</h3>' +
+      '</details>' +
+      '<details class="card acc" id="accDesign">' +
+        '<summary><span>' + esc(t('Design')) + '</span></summary>' +
+        '<div class="acc-bd">' +
         '<p class="note">' + esc(t('The cutting dashboard\'s colours and shapes. Saved to your account, so it follows you to any device.')) + '</p>' +
         '<div class="themegrid" id="themeGrid">' +
           THEMES.map(function (th) {
@@ -1396,7 +1399,8 @@
           }).join('') +
         '</div>' +
         '<span class="hint" id="thSaved"></span>' +
-      '</section>';
+        '</div>' +
+      '</details>';
     applyI18n(page);
     markTheme();
 
