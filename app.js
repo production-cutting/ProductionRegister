@@ -857,6 +857,23 @@
     });
   }
 
+  /* on a phone each model becomes its own card, so nothing scrolls sideways */
+  function modelCard(g) {
+    function line(label, value, cls) {
+      return '<div class="mrow"><em>' + esc(t(label)) + '</em><b' + (cls ? ' class="' + cls + '"' : '') + '>' + esc(value) + '</b></div>';
+    }
+    return '<article class="mcard">' +
+      '<div class="mcard-h"><b>' + esc(g.model) + '</b>' +
+        (g.type ? '<span class="mtype">' + esc(t(g.type)) + '</span>' : '') + '</div>' +
+      line('Entered sorting', g.entered ? formatDate(g.entered) : '—') +
+      line('Left sorting', g.openOut || !g.left ? '—' : formatDate(g.left)) +
+      line('Gone out', g.gone.toLocaleString('en-US')) +
+      line('Remaining in sorting', g.remaining.toLocaleString('en-US'), 'hl') +
+      line('Cut Qty', g.cut.toLocaleString('en-US')) +
+      line('Orders', String(g.orders)) +
+      '</article>';
+  }
+
   function renderModels() {
     var page = $('page');
     page.innerHTML = '<div id="modelsBody"><div class="note" style="padding:18px 0">' + esc(t('Loading')) + '</div></div>';
@@ -891,7 +908,8 @@
       }).join('');
       body.innerHTML = '<section class="card pad rise">' +
         '<div class="phead"><h2>' + esc(t('Models')) + '</h2><span class="sub">' + list.length + '</span></div>' +
-        '<div class="tbwrap"><table class="tb"><thead>' + head + '</thead><tbody>' + tb + '</tbody></table></div>' +
+        '<div class="tbwrap mtbwrap"><table class="tb"><thead>' + head + '</thead><tbody>' + tb + '</tbody></table></div>' +
+        '<div class="mcards">' + list.map(modelCard).join('') + '</div>' +
         '</section>';
       applyI18n(body);
     }).catch(function (err) {
