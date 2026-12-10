@@ -644,3 +644,7 @@ html[data-theme="light"] { --line2: #cec6b6; --soft: #f8f3e9; }
   .permgrid { grid-template-columns: 1fr; }
   .ptog { font-size: var(--fs-13); }
 }
+
+/* a signup waiting for the owner's approval */
+.rolebadge.pend { background: var(--warn-bg); border-color: var(--warn-bd); color: var(--warn-tx); }
+.btn.okbtn { background: var(--ok-bg); border-color: var(--ok-bd); color: var(--ok-tx); font-weight: 600; }
