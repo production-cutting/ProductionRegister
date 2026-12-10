@@ -31,12 +31,96 @@
     entries: null,
     photos: {},
     claimRequired: false,
+    theme: 'dark',
+    corners: 'soft',
     busy: false
   };
 
   function $(id) { return document.getElementById(id); }
   function t(s) { return window.I18N ? window.I18N.t(s) : s; }
   function applyI18n(el) { if (window.I18N) window.I18N.apply(el || document.body); }
+
+  /* ------------------------------------------------------------ appearance
+     The cutting dashboard's own palettes and looks, offered here as themes.
+     The pick lives on the account, so it follows him to his phone; the copy in
+     localStorage exists only so the right palette paints before the app has
+     asked the server anything, and so the gate opens in the last colour he
+     used. Nothing here is a new design: every value comes from the dashboard's
+     stylesheet, which this site already loads. */
+  var THEMES = [
+    { id: 'dark',  label: 'Dark',      theme: '',      style: '',      sw: ['#09090b', '#16161a', '#ff5a1e'] },
+    { id: 'light', label: 'Light',     theme: 'light', style: '',      sw: ['#f7f4ee', '#fffefb', '#ff5a1e'] },
+    { id: 'grey',  label: 'Dark grey', theme: 'grey',  style: '',      sw: ['#1a1c1f', '#2a2e33', '#ff5a1e'] },
+    { id: 'glass', label: 'Glass',     theme: '',      style: 'glass', sw: ['#09090b', '#1b1b26', '#ff5a1e'] },
+    { id: '3d',    label: '3D depth',  theme: '',      style: '3d',    sw: ['#09090b', '#1e1e26', '#ff5a1e'] },
+    { id: 'flat',  label: 'Flat',      theme: '',      style: 'flat',  sw: ['#09090b', '#101013', '#ff5a1e'] },
+    { id: 'neon',  label: 'Neon HUD',  theme: '',      style: 'neon',  sw: ['#03070c', '#0b1c26', '#22e0ff'] }
+  ];
+  var CORNERS = [{ id: 'soft', label: 'Soft' }, { id: 'square', label: 'Square' }, { id: 'round', label: 'Round' }];
+
+  function themeOf(id) {
+    for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) return THEMES[i];
+    return THEMES[0];
+  }
+  function rkOf(corners) { return corners === 'square' ? '0' : corners === 'round' ? '1.7' : '1'; }
+
+  function applyTheme(id, corners) {
+    var th = themeOf(id || 'dark');
+    var c = corners || 'soft';
+    var d = document.documentElement;
+    if (th.theme) d.setAttribute('data-theme', th.theme); else d.removeAttribute('data-theme');
+    if (th.style) d.setAttribute('data-style', th.style); else d.removeAttribute('data-style');
+    d.style.setProperty('--rk', rkOf(c));
+    state.theme = th.id;
+    state.corners = c;
+    try {
+      localStorage.setItem('pr-theme', th.id);
+      localStorage.setItem('pr-corners', c);
+    } catch (e) {}
+  }
+
+  /* the pick is his, on his account: the server keeps it, and the screen shows
+     it straight away so he sees the theme before the round trip finishes */
+  function saveTheme(theme, corners) {
+    var before = { theme: state.theme, corners: state.corners };
+    applyTheme(theme, corners);
+    markTheme();
+    api('/api/me/theme', { method: 'POST', body: { theme: theme, corners: corners } }).then(function (data) {
+      if (data && data.user) {
+        state.user = data.user;
+        applyTheme(data.user.theme, data.user.corners);
+        markTheme();
+      }
+      var n = $('thSaved');
+      if (n) {
+        n.textContent = t('Saved to your account.');
+        setTimeout(function () { if (n) n.textContent = ''; }, 2400);
+      }
+    }).catch(function (err) {
+      applyTheme(before.theme, before.corners);
+      markTheme();
+      var n = $('thSaved');
+      if (n) n.textContent = err.message;
+    });
+  }
+
+  function markTheme() {
+    var grid = $('themeGrid');
+    if (grid) {
+      var cards = grid.querySelectorAll('.thcard');
+      for (var i = 0; i < cards.length; i++) {
+        cards[i].classList.toggle('on', cards[i].getAttribute('data-th') === state.theme);
+        cards[i].setAttribute('aria-pressed', cards[i].getAttribute('data-th') === state.theme ? 'true' : 'false');
+      }
+    }
+    var seg = $('cornerSeg');
+    if (seg) {
+      var bs = seg.querySelectorAll('button[data-corner]');
+      for (var j = 0; j < bs.length; j++) {
+        bs[j].classList.toggle('on', bs[j].getAttribute('data-corner') === state.corners);
+      }
+    }
+  }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -248,6 +332,7 @@
 
   function enterApp(user) {
     state.user = user;
+    applyTheme(user.theme, user.corners);
     state.entries = null;
     state.photos = {};
     $('hudGranted').classList.remove('on');
@@ -1294,8 +1379,41 @@
             '<input id="pwNew2" type="password" autocomplete="new-password"></label>' +
           '<div class="prof-actions"><button class="btn pri" id="pwSave" type="button">' + esc(t('Save password')) + '</button></div>' +
         '</div>' +
+        '<div class="prof-sep"></div>' +
+        '<h3 class="prof-h">' + esc(t('Design')) + '</h3>' +
+        '<p class="note">' + esc(t('The cutting dashboard\'s colours and shapes. Saved to your account, so it follows you to any device.')) + '</p>' +
+        '<div class="themegrid" id="themeGrid">' +
+          THEMES.map(function (th) {
+            return '<button type="button" class="thcard" data-th="' + esc(th.id) + '" aria-pressed="' + (state.theme === th.id ? 'true' : 'false') + '">' +
+              '<span class="thsw" style="--a:' + esc(th.sw[0]) + ';--b:' + esc(th.sw[1]) + ';--c:' + esc(th.sw[2]) + '"><i></i><i></i><i></i></span>' +
+              '<b>' + esc(t(th.label)) + '</b></button>';
+          }).join('') +
+        '</div>' +
+        '<h3 class="prof-h th-corners">' + esc(t('Corners')) + '</h3>' +
+        '<div class="seg thseg" id="cornerSeg">' +
+          CORNERS.map(function (c) {
+            return '<button type="button" data-corner="' + esc(c.id) + '">' + esc(t(c.label)) + '</button>';
+          }).join('') +
+        '</div>' +
+        '<span class="hint" id="thSaved"></span>' +
       '</section>';
     applyI18n(page);
+    markTheme();
+
+    var grid = $('themeGrid');
+    if (grid) {
+      grid.addEventListener('click', function (ev) {
+        var card = ev.target.closest('.thcard');
+        if (card) saveTheme(card.getAttribute('data-th'), state.corners);
+      });
+    }
+    var cornerSeg = $('cornerSeg');
+    if (cornerSeg) {
+      cornerSeg.addEventListener('click', function (ev) {
+        var b = ev.target.closest('button[data-corner]');
+        if (b) saveTheme(state.theme, b.getAttribute('data-corner'));
+      });
+    }
 
     var pick = $('phPick');
     var file = $('phFile');
@@ -1591,6 +1709,12 @@
   }
 
   function boot() {
+    var savedTheme = 'dark', savedCorners = 'soft';
+    try {
+      savedTheme = localStorage.getItem('pr-theme') || 'dark';
+      savedCorners = localStorage.getItem('pr-corners') || 'soft';
+    } catch (e) {}
+    applyTheme(savedTheme, savedCorners);
     wireLang();
     starfield();
     wire();
