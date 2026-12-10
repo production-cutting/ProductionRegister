@@ -1,18 +1,28 @@
-/* Production receipt: opens a paper view of one order and prints it.
-   Every per-size figure is the number the person typed into the laying rows -
-   nothing is recomputed, padded or rounded here. */
+/* Production receipt: opens the paper view of one order and prints it.
+
+   The sheet follows the printed production receipt the factory already uses:
+   EMS band, brand and date with a QR, PRODUCTION RECEIPT bar, Open Production,
+   Sorting Date / Sent To, Customer / Model / Color / PO NO, SIZE BREAKDOWN, then
+   three tables - Order Qty +5%, Cutting Qty, and one row per laying. Every
+   figure is printed exactly as it was entered; nothing is recomputed. */
 (function () {
   'use strict';
 
   var API = 'https://production-register-api.mahmoudelsayed517.workers.dev';
   var TOKEN_KEY = 'pr-token';
-  var NAME = 'Production Register';
+  var NAME = 'PRODUCTION REGISTER';
 
-  /* column order for the size table, letter sizes first then the ratio sizes */
+  /* sheet order of the size columns */
   var ORDER = ['XXS 1-2', 'XS 2-3', 'S 3-4', 'M 4-5', 'L 5-6', 'XL 6-7', '2XL 7-8',
     '3XL 8-9', '4XL 9-10', '5XL 10-11', '6XL 11-12',
     '1/2', '2/3', '3/4', '4/5', '5/6', '6/7', '7/8', '8/9', '9/10',
     '10/11', '11/12', '12/13', '13/14', '14/15'];
+
+  /* the paper prints the size plainly, without the age line the form shows */
+  function plain(size) { return String(size || '').replace(/\s+\d+\s*-\s*\d+$/, ''); }
+
+  var FIRST_PAGE_LAYINGS = 12;
+  var NEXT_PAGE_LAYINGS = 26;
 
   function token() {
     try { return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || null; }
@@ -25,7 +35,7 @@
     });
   }
 
-  function num(n) { return n ? Number(n).toLocaleString('en-US') : ''; }
+  function num(n) { var v = Number(n) || 0; return v ? v.toLocaleString('en-US') : ''; }
 
   function get(path) {
     var tk = token();
@@ -48,14 +58,10 @@
     });
   }
 
-  function columnsFor(layings) {
-    var used = {};
-    layings.forEach(function (l) {
-      (l.sizes || []).forEach(function (s) { if (s && s.size) used[s.size] = true; });
-    });
-    var cols = ORDER.filter(function (s) { return used[s]; });
-    Object.keys(used).forEach(function (s) { if (cols.indexOf(s) < 0) cols.push(s); });
-    return cols;
+  function dmy(v) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || ''));
+    if (!m) return v || '';
+    return m[3] + '/' + m[2] + '/' + m[1];
   }
 
   function qr(text) {
@@ -67,81 +73,108 @@
     } catch (e) { return ''; }
   }
 
-  function fmtDate(v) {
-    if (!v) return '';
-    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v));
-    if (!m) return String(v);
-    var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-    var mo = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return mo[d.getMonth()] + ' ' + d.getDate() + ' ' + d.getFullYear();
+  function sizeMap(list) {
+    var map = {};
+    (list || []).forEach(function (s) { if (s && s.size) map[plain(s.size)] = Number(s.qty) || 0; });
+    return map;
   }
 
-  function receiptHTML(r) {
+  function columnsFor(layings, orderSizes, cutSizes) {
+    var used = {};
+    function mark(list) { (list || []).forEach(function (s) { if (s && s.size) used[plain(s.size)] = true; }); }
+    layings.forEach(function (l) { mark(l.sizes); });
+    mark(orderSizes); mark(cutSizes);
+    var canon = ORDER.map(plain);
+    var cols = canon.filter(function (s) { return used[s]; });
+    Object.keys(used).forEach(function (s) { if (cols.indexOf(s) < 0) cols.push(s); });
+    return cols;
+  }
+
+  function headRow(cols) {
+    return '<tr><th>Size</th>' + cols.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') +
+      '<th>Total</th></tr>';
+  }
+
+  function figureRow(label, map, cols) {
+    var total = 0;
+    var cells = cols.map(function (c) { var v = map[c] || 0; total += v; return '<td>' + num(v) + '</td>'; }).join('');
+    return '<tr><td>' + esc(label) + '</td>' + cells + '<td>' + num(total) + '</td></tr>';
+  }
+
+  function totalRow(map, cols) {
+    var total = 0;
+    var cells = cols.map(function (c) { total += map[c] || 0; return '<td></td>'; }).join('');
+    return '<tr><td>Total</td>' + cells + '<td>' + num(total) + '</td></tr>';
+  }
+
+  function layingRows(list, cols) {
+    return list.map(function (l) {
+      var map = sizeMap(l.sizes);
+      var total = 0;
+      var cells = cols.map(function (c) { total += map[c] || 0; return '<td>' + num(map[c]) + '</td>'; }).join('');
+      return '<tr><td>LayIngNo ' + esc(l.no) + '</td>' + cells + '<td>' + num(total) + '</td></tr>';
+    }).join('');
+  }
+
+  function receiptPages(r) {
     var f = r.fields || {};
     var layings = (f.layings && f.layings.length) ? f.layings
-      : [{ no: 1, sizes: (f.sizes || []), qty: Number(r.qty) || 0 }];
-    var cols = columnsFor(layings);
+      : [{ no: 1, sizes: (f.sizes || []) }];
+    var orderSizes = f.orderSizes || [];
+    var cutSizes = f.cutSizes || [];
+    var cols = columnsFor(layings, orderSizes, cutSizes);
 
-    function cell(l, size) {
-      var hit = (l.sizes || []).filter(function (s) { return s.size === size; })[0];
-      return hit ? num(hit.qty) : '';
+    var chunks = [];
+    chunks.push(layings.slice(0, FIRST_PAGE_LAYINGS));
+    for (var i = FIRST_PAGE_LAYINGS; i < layings.length; i += NEXT_PAGE_LAYINGS) {
+      chunks.push(layings.slice(i, i + NEXT_PAGE_LAYINGS));
     }
+    var pages = chunks.length;
 
-    var head = '<tr><th>Size</th>' +
-      cols.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') +
-      '<th>Total</th></tr>';
+    var out = '';
+    chunks.forEach(function (chunk, index) {
+      var pageNo = index + 1;
+      var body = '';
+      if (pageNo === 1) {
+        var open = [f.type || '', num(r.qty)].filter(Boolean).join('  ·  ');
+        body +=
+          '<div class="pr-ems"><b>EMS</b></div>' +
+          '<div class="pr-head">' +
+            '<div class="pr-brand"><i>M</i><span>' + esc(NAME) + '</span><em dir="rtl">سجل الإنتاج</em></div>' +
+            '<div class="pr-when">' +
+              '<div><em>Date</em><strong>' + esc(dmy(f.inDate || r.date)) + '</strong></div>' +
+              '<div class="pr-qr">' + qr('PO:' + (f.po || '') + '|MODEL:' + (f.model || '') + '|COLOR:' + (f.colour || '')) +
+                '<u>' + pageNo + '/' + pages + '</u></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="pr-bar">Production Receipt</div>' +
+          '<div class="pr-open"><em>Open Production</em><b>' + esc(open) + '</b></div>' +
+          '<div class="pr-two">' +
+            '<div><em>Sorting Date</em><b>' + esc(dmy(f.outDate || f.inDate || r.date)) + '</b></div>' +
+            '<div><em>Sent To</em><b>Sewing</b></div>' +
+          '</div>' +
+          '<div class="pr-four">' +
+            '<div><em>Customer</em><b>' + esc(f.customer || '') + '</b></div>' +
+            '<div><em>Model</em><b>' + esc(f.model || '') + '</b></div>' +
+            '<div><em>Color</em><b>' + esc(f.colour || '') + '</b></div>' +
+            '<div><em>PO NO</em><b>' + esc(f.po || '') + '</b></div>' +
+          '</div>' +
+          '<div class="pr-bar">Size Breakdown</div>' +
+          '<table class="pr-tb"><thead>' + headRow(cols) + '</thead><tbody>' +
+            figureRow('Order Qty +5%', sizeMap(orderSizes), cols) +
+            totalRow(sizeMap(orderSizes), cols) +
+          '</tbody></table>' +
+          '<table class="pr-tb"><thead>' + headRow(cols) + '</thead><tbody>' +
+            figureRow('Cutting Qty', sizeMap(cutSizes), cols) +
+            totalRow(sizeMap(cutSizes), cols) +
+          '</tbody></table>';
+      }
+      body += '<table class="pr-tb' + (pageNo === 1 ? '' : ' top') + '"><thead>' + headRow(cols) + '</thead><tbody>' +
+        layingRows(chunk, cols) + '</tbody></table>';
 
-    var perSize = {};
-    layings.forEach(function (l) {
-      (l.sizes || []).forEach(function (s) { perSize[s.size] = (perSize[s.size] || 0) + (Number(s.qty) || 0); });
+      out += '<div class="paper">' + body + '</div>';
     });
-    var grand = layings.reduce(function (n, l) { return n + (Number(l.qty) || 0); }, 0);
-
-    var rows =
-      '<tr><td>Order Qty +5%</td>' +
-        cols.map(function () { return '<td></td>'; }).join('') +
-        '<td>' + num(f.orderQty) + '</td></tr>' +
-      '<tr><td>Cutting Qty</td>' +
-        cols.map(function () { return '<td></td>'; }).join('') +
-        '<td>' + num(f.cutQty) + '</td></tr>' +
-      layings.map(function (l, i) {
-        return '<tr><td>LayIngNo ' + esc(l.no == null ? (i + 1) : l.no) + '</td>' +
-          cols.map(function (c) { return '<td>' + cell(l, c) + '</td>'; }).join('') +
-          '<td>' + num(l.qty || 0) + '</td></tr>';
-      }).join('') +
-      '<tr class="sum"><td>Total</td>' +
-        cols.map(function (c) { return '<td>' + num(perSize[c]) + '</td>'; }).join('') +
-        '<td>' + num(grand) + '</td></tr>';
-
-    return '' +
-      '<div class="pr-top">' +
-        '<div class="pr-brand"><i>M</i><span>' + esc(NAME) + '</span><em>سجل الإنتاج</em></div>' +
-        '<div class="pr-ems"><b>EMS</b></div>' +
-        '<div class="pr-date">' +
-          '<div><em>Printing Date</em><strong>' + esc(fmtDate(new Date().toISOString().slice(0, 10))) + '</strong>' +
-            '<em style="margin-top:4px">Sorting In</em><strong>' + esc(fmtDate(f.inDate || r.date)) + '</strong></div>' +
-          '<div class="pr-qr">' + qr('PO:' + (f.po || '') + '|MODEL:' + (f.model || '') + '|COLOR:' + (f.colour || '')) + '</div>' +
-        '</div>' +
-      '</div>' +
-      '<div class="pr-title">Production Receipt</div>' +
-      '<div class="pr-strip">' +
-        '<div><em>Open Production</em><b>' + esc(f.type || '') + '</b></div>' +
-        '<div><em>Sorting Date</em><b>' + esc(fmtDate(f.outDate || f.inDate || r.date)) + '</b></div>' +
-        '<div><em>Sent To</em><b>Sewing</b></div>' +
-      '</div>' +
-      '<div class="pr-band">' +
-        '<div><em>Customer</em><b>' + esc(f.customer || '') + '</b></div>' +
-        '<div><em>Model</em><b>' + esc(f.model || '') + '</b></div>' +
-        '<div><em>Color</em><b>' + esc(f.colour || '') + '</b></div>' +
-        '<div><em>PO NO</em><b>' + esc(f.po || '') + '</b></div>' +
-      '</div>' +
-      '<div class="pr-cap">Size Breakdown</div>' +
-      '<table class="pr-tb"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table>' +
-      '<div class="pr-foot">' +
-        '<span>Layings: ' + layings.length + '</span>' +
-        '<span>BATCH ' + esc(f.batch || '-') + ' &nbsp; Ribana ' + esc(f.ribana || '-') + ' &nbsp; Suprem ' + esc(f.suprem || '-') + '</span>' +
-        '<span>' + esc(r.user_name || '') + '</span>' +
-      '</div>';
+    return out;
   }
 
   function close() {
@@ -156,20 +189,20 @@
     sheet.innerHTML = '<div class="rs-bar"><b>Production receipt</b><span class="spacer"></span>' +
       '<button class="btn" id="rsClose" type="button">Close</button>' +
       '<button class="btn pri" id="rsPrint" type="button">Print</button></div>' +
-      '<div class="paper" id="rsPaper" dir="ltr"><div style="padding:20px;color:#000">Loading…</div></div>';
+      '<div id="rsPages"><div class="paper"><div style="padding:20px">Loading…</div></div></div>';
     sheet.classList.add('on');
     document.body.style.overflow = 'hidden';
     document.getElementById('rsClose').addEventListener('click', close);
     document.getElementById('rsPrint').addEventListener('click', function () { window.print(); });
 
     findEntry(id).then(function (r) {
-      var paper = document.getElementById('rsPaper');
-      if (!paper) return;
-      if (!r) { paper.innerHTML = '<div style="padding:20px">This order is not available.</div>'; return; }
-      paper.innerHTML = receiptHTML(r);
+      var box = document.getElementById('rsPages');
+      if (!box) return;
+      if (!r) { box.innerHTML = '<div class="paper"><div style="padding:20px">This order is not available.</div></div>'; return; }
+      box.innerHTML = receiptPages(r);
     }).catch(function (err) {
-      var paper = document.getElementById('rsPaper');
-      if (paper) paper.innerHTML = '<div style="padding:20px">' + esc(err.message || 'Could not load the order.') + '</div>';
+      var box = document.getElementById('rsPages');
+      if (box) box.innerHTML = '<div class="paper"><div style="padding:20px">' + esc(err.message || 'Could not load the order.') + '</div></div>';
     });
   }
 
@@ -180,7 +213,8 @@
     open(card.getAttribute('data-id'));
   });
 
-  document.addEventListener('keydown', function (ev) {
-    if (ev.key === 'Escape') close();
-  });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') close(); });
+
+  /* exposed for the print test harness */
+  window.__receiptPages = receiptPages;
 })();
