@@ -1,0 +1,110 @@
+/* Production Register: the pieces the dashboard stylesheet does not already
+   carry. Everything here is built from the same tokens (dash.css), so the
+   palette, radii, type scale and motion are the dashboard's own. */
+
+/* ------------------------------------------------------------ app shell */
+.app { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100vh; }
+.main { min-width: 0; display: flex; flex-direction: column; min-height: 100vh; }
+.page { padding: 18px 20px 48px; display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 1180px; }
+
+.top { gap: 10px; }
+.ptitle { margin: 0; font-size: var(--fs-15); font-weight: 650; letter-spacing: -.015em; color: var(--tx); }
+.spacer { flex: 1 1 auto; }
+.mtog {
+  display: none; place-items: center; width: 34px; height: 34px; border-radius: calc(9px * var(--rk));
+  border: 1px solid var(--line); background: var(--panel2); color: var(--tx2); cursor: pointer;
+}
+.mtog svg { width: 17px; height: 17px; }
+.mtog:hover { border-color: var(--line2); background: var(--btnhover); }
+
+.scrim {
+  display: block; position: fixed; inset: 0; z-index: 55; background: var(--scrim);
+  opacity: 0; pointer-events: none; transition: opacity .22s ease;
+}
+body.drawer .scrim { opacity: 1; pointer-events: auto; }
+
+/* language switch: three small pills, same .seg the dashboard uses */
+.langseg button { padding: 4px 9px; letter-spacing: .02em; }
+.langseg button.on { background: var(--seg-on); color: var(--tx); box-shadow: inset 0 0 0 1px var(--line2); }
+html[dir="rtl"] .langseg { direction: ltr; }
+
+/* ------------------------------------------------------------- page head */
+.phead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.phead h2 { margin: 0; font-size: var(--fs-13); font-weight: 600; letter-spacing: -.01em; }
+.phead .sub { font-size: var(--fs-12); color: var(--mut); }
+.phead .acts { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+html[dir="rtl"] .phead .acts { margin-left: 0; margin-right: auto; }
+
+/* ----------------------------------------------------------------- cards */
+.card.pad { padding: 14px 16px; }
+.card h3 { margin: 0 0 10px; font-size: var(--fs-12); font-weight: 600; color: var(--tx2); letter-spacing: .01em; }
+.note { font-size: var(--fs-11); color: var(--dim); }
+
+/* the dashboard's reveal: content rises into place once, never twice */
+@keyframes prRise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.rise { animation: prRise .32s cubic-bezier(.2,.7,.3,1) both; }
+@media (prefers-reduced-motion: reduce) { .rise { animation: none !important; } }
+
+/* ---------------------------------------------------------------- tables */
+.tbwrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.tb { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--fs-12); }
+.tb th {
+  text-align: left; font-weight: 600; color: var(--mut); font-size: var(--fs-10);
+  letter-spacing: .12em; text-transform: uppercase; padding: 0 10px 8px; white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+.tb td { padding: 10px; border-bottom: 1px solid var(--rowline); color: var(--tx2); vertical-align: middle; white-space: nowrap; }
+.tb tbody tr:last-child td { border-bottom: 0; }
+.tb tbody tr:hover td { background: var(--soft); }
+.tb .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--tx); font-weight: 600; }
+html[dir="rtl"] .tb th, html[dir="rtl"] .tb td { text-align: right; }
+html[dir="rtl"] .tb .num { text-align: left; }
+.tb .who { color: var(--tx); font-weight: 500; }
+.tb .muted { color: var(--dim); }
+
+/* ------------------------------------------------------------ empty state */
+.empty { display: grid; place-items: center; gap: 8px; padding: 42px 16px; text-align: center; }
+.empty svg { width: 34px; height: 34px; color: var(--dim2); opacity: .8; }
+.empty b { font-size: var(--fs-13); color: var(--tx2); font-weight: 600; }
+.empty span { font-size: var(--fs-12); color: var(--mut); max-width: 42ch; }
+
+/* --------------------------------------------------------------- form bits */
+.fld { display: block; margin-bottom: 12px; }
+.fld > span {
+  display: block; font-size: var(--fs-10); letter-spacing: .13em; text-transform: uppercase;
+  color: var(--mut); margin-bottom: 5px;
+}
+.fld input, .fld select, .fld textarea {
+  width: 100%; box-sizing: border-box; padding: 9px 11px; border-radius: calc(9px * var(--rk));
+  border: 1px solid var(--line2); background: var(--soft); color: var(--tx);
+  font: 500 13px Inter, system-ui, sans-serif; outline: 0;
+  transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+}
+.fld input:focus, .fld select:focus, .fld textarea:focus {
+  border-color: color-mix(in srgb, var(--ac) 70%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ac) 16%, transparent);
+  background: var(--soft2);
+}
+.fld input::placeholder, .fld textarea::placeholder { color: var(--dim2); }
+
+/* --------------------------------------------------------------- responsive */
+@media (max-width: 900px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .side {
+    position: fixed; inset: 0 auto 0 0; width: 250px; z-index: 60;
+    transform: translateX(-102%); transition: transform .22s ease;
+    box-shadow: 40px 0 60px -30px var(--sh-strong);
+  }
+  html[dir="rtl"] .side { inset: 0 0 0 auto; transform: translateX(102%); box-shadow: -40px 0 60px -30px var(--sh-strong); }
+  body.drawer .side { transform: none; }
+  .mtog { display: grid; }
+  .page { padding: 14px 12px 40px; }
+  .top { padding: 10px 12px; }
+  .ptitle { font-size: var(--fs-13); }
+  .top .chip { display: none; }
+}
+
+@media (max-width: 560px) {
+  .gate-card { padding: 20px 18px 16px; }
+  .gate-brand { margin-bottom: 14px; }
+}
