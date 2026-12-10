@@ -38,7 +38,8 @@
     orderId: null,
     fuEdit: null,
     spreads: {},
-    spEdit: null
+    spEdit: null,
+    focusSearch: false
   };
 
   function $(id) { return document.getElementById(id); }
@@ -696,6 +697,8 @@
     if (!TITLES[view]) view = 'home';
     if ((view === 'all' || view === 'people') && !(state.user && state.user.admin)) view = 'mine';
     state.view = view;
+    /* the list pages open with the cursor already in the search box */
+    state.focusSearch = (view === 'orders');
     /* the Add order page is for recording: no second button to the page itself */
     var nb = $('newBtn');
     if (nb) nb.hidden = (view === 'entry');
@@ -1326,7 +1329,24 @@
     var sum = $('tsum');
     if (sum) sum.textContent = rows.length + ' ' + t('of') + ' ' + all.length;
 
-    $('fSearch').addEventListener('input', function () { F.q = this.value; drawOrders(); });
+    /* the list is redrawn on every letter, so the box is put back in the same
+       place with the caret where it was: typing never has to be restarted */
+    $('fSearch').addEventListener('input', function () {
+      F.q = this.value;
+      var caret = this.selectionStart;
+      drawOrders();
+      var again = $('fSearch');
+      if (again) {
+        again.focus();
+        try { again.setSelectionRange(caret, caret); } catch (e) {}
+      }
+    });
+    /* the search box takes the cursor as soon as the page opens */
+    if (state.focusSearch) {
+      state.focusSearch = false;
+      var box = $('fSearch');
+      if (box) { box.focus(); try { box.select(); } catch (e) {} }
+    }
     $('statusTabs').addEventListener('click', function (ev) {
       var b = ev.target.closest('button[data-status]');
       if (!b) return;
