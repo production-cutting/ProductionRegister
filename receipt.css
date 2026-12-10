@@ -20,57 +20,58 @@
 .paper th { text-transform: none !important; letter-spacing: 0 !important; }
 
 /* 1. EMS band */
-.pr-ems { border: 1px solid #000; height: 8.4mm; display: flex; align-items: center; justify-content: center; }
-.pr-ems b { font-size: 4mm; font-weight: 700; letter-spacing: .14em; line-height: 1; }
+.pr-ems { border: 1px solid #000; height: 8.5mm; display: flex; align-items: center; justify-content: center; }
+.pr-ems b { font-size: 4.6mm; font-weight: 700; letter-spacing: .06em; line-height: 1; }
 
-/* 2. logo cell + date cell */
-.pr-head { display: grid; grid-template-columns: 58% 42%; border: 1px solid #000; border-top: 0; height: 33.2mm; }
+/* 2. brand cell + date cell carrying the QR */
+.pr-head { display: grid; grid-template-columns: 58.3% 41.7%; border: 1px solid #000; border-top: 0; height: 31.44mm; }
 .pr-logo { border-right: 1px solid #000; display: flex; align-items: center; justify-content: center; padding: 2mm; }
-.pr-logo .ph { width: 58mm; height: 12mm; border: 1px dashed #a8a8a8; display: flex; align-items: center;
-  justify-content: center; font-size: 2.6mm; letter-spacing: .3em; color: #a8a8a8; }
-.pr-when { display: flex; flex-direction: column; padding: 1.2mm 1.8mm 1.5mm; }
-.pr-when .dl { text-align: right; font-size: 2.6mm; }
-.pr-when .drow { flex: 1; display: flex; align-items: center; justify-content: space-between; }
-.pr-when .dv { font-size: 3.1mm; }
-.pr-qr { text-align: center; align-self: flex-end; margin-bottom: .8mm; }
-.pr-qr svg, .pr-qr img { width: 15mm; height: 15mm; display: block; }
-.pr-qr u { display: block; text-decoration: none; font-size: 2.1mm; margin-top: .5mm; line-height: 1; }
+.pr-brand { width: 41.8mm; height: 6.7mm; display: block; }
+.pr-brand rect { fill: #8a1028; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.pr-brand text { fill: #212a40; font-family: Inter, Arial, Helvetica, sans-serif; font-size: 6.1px; font-weight: 700;
+  stroke: #212a40; stroke-width: .13; paint-order: stroke;
+  print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.pr-when { display: grid; grid-template-rows: 5.41mm 1fr; min-width: 0; }
+.pr-datebar { display: flex; align-items: center; justify-content: center; border-bottom: 1px solid #000; font-size: 3.2mm; }
+.pr-datebody { display: flex; align-items: center; justify-content: space-between; padding: 0 5.7mm 0 6.7mm; min-width: 0; }
+.pr-datebody .dv { font-size: 3.7mm; font-weight: 500; }
+.pr-qr { text-align: center; }
+.pr-qr svg, .pr-qr img { width: 17mm; height: 17mm; display: block; }
+.pr-qr u { display: block; text-decoration: none; font-size: 2.4mm; margin-top: 1.2mm; line-height: 1; }
 
 /* 3. bars */
-.pr-bar { border: 1px solid #000; border-top: 0; height: 6mm; display: flex; align-items: center; justify-content: center;
-  font-size: 2.7mm; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+.pr-bar { border: 1px solid #000; border-top: 0; height: 5.93mm; display: flex; align-items: center; justify-content: center;
+  font-size: 3.1mm; font-weight: 700; letter-spacing: .01em; text-transform: uppercase; }
+.pr-bar.plain { text-transform: none; font-weight: 400; font-size: 3.2mm; letter-spacing: 0; }
 
-/* 4. open production: label band, then three columns holding the batch */
-.pr-open { border: 1px solid #000; border-top: 0; display: grid; grid-template-columns: 1fr 1fr 1fr; height: 7.3mm; }
-.pr-open span { display: flex; align-items: center; justify-content: center; font-size: 3mm; font-weight: 600; }
-.pr-open span + span { border-left: 1px solid #000; }
-
-/* 5. sorting date / sent to */
-.pr-two { border: 1px solid #000; border-top: 0; display: grid; grid-template-columns: 1fr 1fr 1fr; }
-.pr-two div { display: flex; align-items: center; justify-content: center; font-size: 2.8mm; }
-.pr-two div + div { border-left: 1px solid #000; }
-.pr-two.labels div { height: 10mm; }
-.pr-two.values div { height: 6.8mm; font-weight: 600; font-size: 3mm; }
+/* 4. sorting date / batch / sent to: one labels row, its values row beneath */
+.pr-grid { border: 1px solid #000; border-top: 0; display: grid; grid-template-columns: repeat(3, 1fr); }
+.pr-grid > div { display: flex; align-items: center; justify-content: center; text-align: center; }
+.pr-grid .lb { height: 6.96mm; font-size: 3.0mm; border-bottom: 1px solid #000; }
+.pr-grid .lb.bn { font-size: 3.1mm; font-weight: 600; }
+.pr-grid .vl { height: 9.02mm; font-size: 3.3mm; font-weight: 600; }
+.pr-grid > div:nth-child(3n+1), .pr-grid > div:nth-child(3n+2) { border-right: 1px solid #000; }
 
 /* 6. customer / model / color / po */
-.pr-four { border: 1px solid #000; margin-top: 7mm; }
+.pr-four { border: 1px solid #000; margin-top: 5.93mm; }
 .pr-four .lbl, .pr-four .val { display: grid; grid-template-columns: repeat(4, 1fr); }
-.pr-four .lbl div { height: 9.5mm; display: flex; align-items: center; justify-content: center; font-size: 2.7mm; }
-.pr-four .val div { height: 9.4mm; display: flex; align-items: center; justify-content: center; font-size: 3mm; font-weight: 600; }
+.pr-four .lbl div { height: 6.44mm; display: flex; align-items: center; justify-content: center; font-size: 3.0mm; }
+.pr-four .val div { height: 9.02mm; display: flex; align-items: center; justify-content: center; font-size: 3.3mm; font-weight: 600; }
 .pr-four .lbl { border-bottom: 1px solid #000; }
-.pr-four div + div { border-left: 1px solid #000; }
+.pr-four .lbl div + div, .pr-four .val div + div { border-left: 1px solid #000; }
 
 /* 7. size tables */
-.pr-szbar { border: 1px solid #000; border-top: 0; height: 7.3mm; display: flex; align-items: center; justify-content: center;
-  font-size: 2.8mm; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+.pr-szbar { border: 1px solid #000; border-top: 0; height: 9.28mm; display: flex; align-items: center; justify-content: center;
+  font-size: 3.2mm; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 table.pr-tb { width: 100%; border-collapse: collapse; table-layout: fixed; border: 1px solid #000; margin-top: 0; }
 .pr-szbar + table.pr-tb { margin-top: 0; }
-table.pr-tb th, table.pr-tb td { border: 1px solid #000; text-align: center; font-size: 2.8mm; color: #000; padding: 0 .6mm; }
-table.pr-tb th { height: 9.4mm; font-weight: 700; font-size: 2.7mm; }
-table.pr-tb td { height: 7.2mm; }
-table.pr-tb tr.lay td { height: 9.2mm; }
+table.pr-tb th, table.pr-tb td { border: 1px solid #000; text-align: center; font-size: 3.2mm; color: #000; padding: 0 .6mm; }
+table.pr-tb th { height: 6.96mm; font-weight: 700; }
+table.pr-tb td { height: 9.28mm; }
+table.pr-tb tr.lay td { height: 9.28mm; }
 table.pr-tb td:first-child, table.pr-tb th:first-child { font-weight: 600; }
-table.pr-tb tr.tot td { height: 7.2mm; }
+table.pr-tb tr.tot td { height: 9.28mm; }
+table.pr-tb + table.pr-tb { margin-top: 5.93mm; }
 table.pr-tb td:last-child, table.pr-tb th:last-child { font-weight: 700; }
 table.pr-tb thead { display: table-header-group; }
 
@@ -90,8 +91,8 @@ table.pr-tb thead { display: table-header-group; }
 
 @media screen and (max-width: 860px) {
   .paper { width: auto; margin: 12px; padding: 5mm; font-size: 2.7mm; }
-  .pr-head { height: 26mm; }
-  .pr-logo .ph { width: 40mm; height: 11mm; }
+  .pr-head { height: 30mm; }
+  .pr-brand { width: 34mm; height: 5.45mm; }
   .pr-qr svg, .pr-qr img { width: 15mm; height: 15mm; }
   .pr-when .dv { font-size: 2.9mm; }
 }
