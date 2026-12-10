@@ -268,7 +268,28 @@
     });
   }
 
+  /* print the receipt straight away, without showing the paper view first: the
+     sheet is built off screen and the print styles print that sheet alone */
+  function printNow(id) {
+    var sheet = document.getElementById('receiptSheet');
+    if (!sheet) return;
+    sheet.innerHTML = '<div id="rsPages"><div class="paper"><div style="padding:20px">Loading…</div></div></div>';
+    findEntry(id).then(function (r) {
+      var box = document.getElementById('rsPages');
+      if (!box) return;
+      if (!r) { box.innerHTML = '<div class="paper"><div style="padding:20px">This order is not available.</div></div>'; return; }
+      box.innerHTML = receiptPages(r);
+      stampPages();
+      setTimeout(function () { window.print(); }, 160);
+    }).catch(function (err) {
+      var box = document.getElementById('rsPages');
+      if (box) box.innerHTML = '<div class="paper"><div style="padding:20px">' + esc(err.message || 'Could not load the order.') + '</div></div>';
+    });
+  }
+
   document.addEventListener('click', function (ev) {
+    var print = ev.target.closest && ev.target.closest('[data-print]');
+    if (print) { printNow(print.getAttribute('data-print')); return; }
     var card = ev.target.closest && ev.target.closest('.ocard[data-id]');
     if (!card) return;
     if (ev.target.closest('button[data-del]')) return;
@@ -279,4 +300,5 @@
 
   /* exposed for the print test harness */
   window.__receiptPages = receiptPages;
+  window.__receiptPrint = printNow;
 })();
