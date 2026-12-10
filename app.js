@@ -696,7 +696,9 @@
     var layings = (f.layings && f.layings.length) ? f.layings : [];
     return '<article class="ocard rise" data-id="' + esc(r.id) + '">' +
       '<div class="ocard-h"><b>' + esc(f.po || '—') + '</b>' +
-        '<span class="badge st-' + st + '">' + esc(t(label)) + '</span></div>' +
+        '<span class="badge st-' + st + '">' + esc(t(label)) + '</span>' +
+        '<button class="btn ocard-print" type="button" data-print="' + esc(r.id) + '">' + esc(t('Print receipt')) + '</button>' +
+        '</div>' +
       '<div class="ocard-meta">' +
         (f.customer ? '<span class="ocus">' + esc(f.customer) + '</span>' : '') +
         '<span class="omodel">' + esc(f.model || '') + '</span>' +
