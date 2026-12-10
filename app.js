@@ -36,7 +36,9 @@
     corners: 'soft',
     busy: false,
     orderId: null,
-    fuEdit: null
+    fuEdit: null,
+    spreads: {},
+    spEdit: null
   };
 
   function $(id) { return document.getElementById(id); }
@@ -1533,7 +1535,7 @@
       '<section class="card pad rise fut">' +
         '<div class="phead"><h2>' + esc(t('Spreads')) + '</h2>' +
           '<span class="sub">' + esc(t('Each spread, its ratio per size, and what is left of the order.')) + '</span></div>' +
-        '<div class="note">' + esc(t('Spreads come next.')) + '</div>' +
+        '<div id="spreadsBody"></div>' +
       '</section>';
     applyI18n(page);
 
@@ -1541,6 +1543,7 @@
     if ($('fuEdit')) $('fuEdit').addEventListener('click', function () { state.fuEdit = r.id; renderOrder(); });
     if ($('fuCancel')) $('fuCancel').addEventListener('click', function () { state.fuEdit = null; renderOrder(); });
     if ($('fuSave')) $('fuSave').addEventListener('click', function () { saveFollowup(r); });
+    drawSpreads(r);
   }
 
   /* every size of the three typed rows is written in one go */
@@ -1572,6 +1575,176 @@
       state.fuEdit = null;
       toast(t('Saved'));
       renderOrder();
+    }).catch(function (err) {
+      if (btn) btn.disabled = false;
+      if (note) note.textContent = err.message;
+      if (err.status === 401) leaveApp(err.message);
+    });
+  }
+
+  /* --------------------------------------------------------------- spreads
+     Each spread of the order: its cut-number range, marker, cloth type, layers,
+     length, width and overlap, its ratio per size, and what is left of the
+     order once every spread's cutting is taken off the plus five percent. */
+  function spreadsOf(entryId) {
+    var all = state.spreads || {};
+    return all[String(entryId)] || null;
+  }
+
+  function loadSpreads(entryId, then) {
+    api('/api/entries/' + entryId + '/spreads').then(function (d) {
+      state.spreads = state.spreads || {};
+      state.spreads[String(entryId)] = d.spreads || [];
+      if (then) then();
+    }).catch(function (err) {
+      state.spreads = state.spreads || {};
+      state.spreads[String(entryId)] = [];
+      state.spreadErr = err.message;
+      if (then) then();
+    });
+  }
+
+  function cutRange(s) {
+    if (s.cut_from == null && s.cut_to == null) return '';
+    return (s.cut_from == null ? '' : s.cut_from) + '-' + (s.cut_to == null ? '' : s.cut_to);
+  }
+
+  function spreadCard(s, sizes, p5) {
+    var ratio = s.ratio || {};
+    var cutSum = sizes.reduce(function (n, x) { return n + (Number(ratio[x.size]) || 0) * s.layers; }, 0);
+    var meta = [];
+    if (cutRange(s)) meta.push(t('Cut') + ' ' + cutRange(s));
+    if (s.marker) meta.push(s.marker);
+    if (s.len_m) meta.push(s.len_m + ' m');
+    if (s.width) meta.push(s.width + ' m ' + t('wide'));
+    if (s.overlap) meta.push(t('overlap') + ' ' + s.overlap);
+    return '<article class="spcard" data-sp="' + esc(s.id) + '">' +
+      '<div class="spcard-h"><b>' + esc(t('Spread')) + ' ' + esc(s.number) + '</b>' +
+        (s.kind ? '<span class="spkind">' + esc(s.kind) + '</span>' : '') +
+        '<span class="spmeta">' + esc(meta.join(' · ')) + '</span>' +
+        '<button class="btn" type="button" data-spedit="' + esc(s.id) + '">' + esc(t('Edit')) + '</button>' +
+        '<button class="btn" type="button" data-spdel="' + esc(s.id) + '">' + esc(t('Delete')) + '</button>' +
+      '</div>' +
+      '<div class="spprog"><span>' + esc(t('Spread')) + ' <b>' + s.spread_done + ' / ' + s.layers + '</b> ' + esc(t('layers')) + '</span>' +
+        '<span>' + esc(t('Cut')) + ' <b>' + s.cut_done + ' / ' + s.layers + '</b></span>' +
+        '<span>' + esc(t('Ratio total')) + ' <b>' + cutSum.toLocaleString('en-US') + '</b></span></div>' +
+      (sizes.length
+        ? '<div class="sptwrap"><table class="sptab"><thead><tr><th class="fulab">' + esc(t('Size')) + '</th>' +
+            sizes.map(function (x) { return '<th>' + esc(x.size) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+            '<tr><th class="fulab">' + esc(t('Ratio')) + '</th>' +
+              sizes.map(function (x) {
+                return '<td><input class="fuin sratio" inputmode="numeric" data-sp="' + esc(s.id) + '" data-size="' + esc(x.size) +
+                  '" value="' + (ratio[x.size] ? ratio[x.size] : '') + '" aria-label="' + esc(t('Ratio') + ' ' + x.size) + '"></td>';
+              }).join('') + '</tr>' +
+            '<tr><th class="fulab">' + esc(t('Cutting')) + '</th>' +
+              sizes.map(function (x) { return '<td>' + ((Number(ratio[x.size]) || 0) * s.layers || '—') + '</td>'; }).join('') + '</tr>' +
+            '<tr><th class="fulab">' + esc(t('Remaining')) + '</th>' +
+              sizes.map(function (x, i) { return '<td>' + (p5[i] - (Number(ratio[x.size]) || 0) * s.layers) + '</td>'; }).join('') + '</tr>' +
+            '</tbody></table></div>' +
+            '<div class="spsave"><button class="btn" type="button" data-spratio="' + esc(s.id) + '">' + esc(t('Save ratio')) + '</button></div>'
+        : '') +
+      '</article>';
+  }
+
+  function spreadForm(s) {
+    var v = s || {};
+    return '<div class="spform" id="spForm" data-id="' + esc(v.id || '') + '">' +
+      '<div class="fgrid">' +
+        fldInput('spNumber', 'Spread number', 'number', v.number == null ? '' : v.number) +
+        fldInput('spFrom', 'Cut from', 'number', v.cut_from == null ? '' : v.cut_from) +
+        fldInput('spTo', 'Cut to', 'number', v.cut_to == null ? '' : v.cut_to) +
+        fldInput('spMarker', 'Marker', 'text', v.marker || '') +
+        fldSelect('spKind', 'Type', ['BODY', 'RIB', 'SUP', 'KOM', 'TELA', 'OTHER'], '', v.kind || '') +
+        fldInput('spLayers', 'Layers', 'number', v.layers ? v.layers : '') +
+        fldInput('spLen', 'Length (m)', 'text', v.len_m == null ? '' : v.len_m) +
+        fldInput('spWidth', 'Width (m)', 'text', v.width == null ? '' : v.width) +
+        fldInput('spOverlap', 'Overlap', 'text', v.overlap == null ? '' : v.overlap) +
+      '</div>' +
+      '<div class="spsave">' +
+        '<button class="btn pri" type="button" id="spSave">' + esc(t(v.id ? 'Save spread' : 'Add spread')) + '</button>' +
+        (v.id ? '<button class="btn" type="button" id="spCancel">' + esc(t('Cancel')) + '</button>' : '') +
+        '<span class="note" id="spNote"></span></div>' +
+      '</div>';
+  }
+
+  function drawSpreads(r) {
+    var box = $('spreadsBody');
+    if (!box) return;
+    var f = r.fields || {};
+    var sizes = orderSizesOf(f);
+    var p5 = sizes.map(function (s) { return plus5Of(s.qty); });
+    var list = spreadsOf(r.id);
+    if (list === null) {
+      box.innerHTML = '<div class="note">' + esc(t('Loading')) + '</div>';
+      loadSpreads(r.id, function () { drawSpreads(r); });
+      return;
+    }
+    box.innerHTML = (list.length
+        ? '<div class="splist">' + list.map(function (s) { return spreadCard(s, sizes, p5); }).join('') + '</div>'
+        : '<div class="note">' + esc(t('No spreads recorded on this order yet.')) + '</div>') +
+      spreadForm(state.spEdit && Number(state.spEdit.entry) === Number(r.id) ? state.spEdit : null);
+    applyI18n(box);
+
+    if ($('spSave')) $('spSave').addEventListener('click', function () { saveSpread(r); });
+    if ($('spCancel')) $('spCancel').addEventListener('click', function () { state.spEdit = null; drawSpreads(r); });
+    box.addEventListener('click', function (ev) {
+      var ed = ev.target.closest('[data-spedit]');
+      if (ed) {
+        var id = Number(ed.getAttribute('data-spedit'));
+        var s = (list || []).filter(function (x) { return Number(x.id) === id; })[0];
+        state.spEdit = s ? Object.assign({ entry: r.id }, s) : null;
+        drawSpreads(r);
+        return;
+      }
+      var del = ev.target.closest('[data-spdel]');
+      if (del) {
+        var sid = del.getAttribute('data-spdel');
+        if (!confirm(t('Delete this spread?'))) return;
+        api('/api/spreads/' + sid, { method: 'DELETE' }).then(function () {
+          delete state.spreads[String(r.id)];
+          drawSpreads(r);
+        }).catch(function (err) { toast(err.message); });
+        return;
+      }
+      var sr = ev.target.closest('[data-spratio]');
+      if (sr) {
+        var spid = sr.getAttribute('data-spratio');
+        var ratio = {};
+        var ins = box.querySelectorAll('.sratio[data-sp="' + spid + '"]');
+        for (var i = 0; i < ins.length; i++) {
+          var val = String(ins[i].value || '').trim();
+          if (val === '') continue;
+          ratio[ins[i].getAttribute('data-size')] = Number(val) || 0;
+        }
+        api('/api/spreads/' + spid, { method: 'PATCH', body: { ratio: ratio } }).then(function () {
+          toast(t('Saved'));
+          delete state.spreads[String(r.id)];
+          drawSpreads(r);
+        }).catch(function (err) { toast(err.message); });
+      }
+    });
+  }
+
+  function saveSpread(r) {
+    var note = $('spNote');
+    var id = $('spForm') ? $('spForm').getAttribute('data-id') : '';
+    var body = {
+      number: $('spNumber').value, cut_from: $('spFrom').value, cut_to: $('spTo').value,
+      marker: $('spMarker').value, kind: $('spKind').value, layers: $('spLayers').value,
+      len_m: $('spLen').value, width: $('spWidth').value, overlap: $('spOverlap').value
+    };
+    if (String(body.number).trim() === '') { if (note) note.textContent = t('A spread needs a number.'); return; }
+    var btn = $('spSave');
+    if (btn) btn.disabled = true;
+    if (note) note.textContent = '';
+    var req = id
+      ? api('/api/spreads/' + id, { method: 'PATCH', body: body })
+      : api('/api/entries/' + r.id + '/spreads', { method: 'POST', body: body });
+    req.then(function () {
+      state.spEdit = null;
+      delete state.spreads[String(r.id)];
+      toast(t('Saved'));
+      drawSpreads(r);
     }).catch(function (err) {
       if (btn) btn.disabled = false;
       if (note) note.textContent = err.message;
