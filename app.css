@@ -527,8 +527,13 @@ html[data-style="flat"] { --gate-ac: #ff5a1e; --gate-ink: #fff; }
 /* on the recording page the header does not offer a second way to the page you are on */
 #newBtn[hidden] { display: none !important; }
 /* the gate keeps a language switch of its own, under the card */
-#gate .langseg { margin-top: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 99px; padding: 3px; }
-#gate .langseg button { padding: 4px 9px; }
+/* the sign-in card and its terminal stack, as on the cutting dashboard */
+#gate { flex-direction: column; gap: 12px; }
+#gate .term-win { position: relative; z-index: 3; }
+.gate-hint { margin: 8px 0 0; padding: 8px 10px; border-radius: calc(9px * var(--rk));
+  background: var(--soft); border: 1px solid var(--line); color: var(--tx2);
+  font-size: var(--fs-11); line-height: 1.5; text-align: center; }
+.gate-hint[hidden] { display: none !important; }
 @media (max-width: 900px) {
   .top { gap: 8px; }
 }
