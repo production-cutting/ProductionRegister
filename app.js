@@ -671,7 +671,12 @@
     var po = $('fPo').value.trim();
     if (!po || !model || !colour) { note.textContent = t('Fill the required fields first.'); return; }
     if (!layings.length) { note.textContent = t('Tap a size to add it'); return; }
-    var qty = layings.reduce(function (n, l) { return n + l.qty; }, 0);
+    /* the order's quantity is the Order Qty + 5% figures, size by size;
+       when those are not filled yet it falls back to the laying rows */
+    var orderSizes = readSizeBlock('order');
+    var cutSizes = readSizeBlock('cut');
+    var orderSum = orderSizes.reduce(function (n, s) { return n + s.qty; }, 0);
+    var qty = orderSum || layings.reduce(function (n, l) { return n + l.qty; }, 0);
     var flat = [];
     layings.forEach(function (l) {
       l.sizes.forEach(function (s) { flat.push({ size: s.size, qty: s.qty, laying: l.no }); });
@@ -685,10 +690,10 @@
       type: pickedType(),
       inDate: $('fIn').value,
       outDate: $('fOut').value,
-      orderQty: blockTotal('order'),
-      cutQty: blockTotal('cut'),
-      orderSizes: readSizeBlock('order'),
-      cutSizes: readSizeBlock('cut'),
+      orderQty: orderSum,
+      cutQty: cutSizes.reduce(function (n, s) { return n + s.qty; }, 0),
+      orderSizes: orderSizes,
+      cutSizes: cutSizes,
       ribana: $('fRibana').value.trim(),
       suprem: $('fSuprem').value.trim(),
       layings: layings,
