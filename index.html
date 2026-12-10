@@ -36,7 +36,7 @@
   })();
 </script>
 <link rel="stylesheet" href="dash.css?v=1">
-<link rel="stylesheet" href="app.css?v=24">
+<link rel="stylesheet" href="app.css?v=25">
 <link rel="stylesheet" href="receipt.css?v=26">
 <style>
   /* the starfield fills the gate behind the card */
@@ -151,9 +151,11 @@
     <div class="brand-word">
       <b data-i18n="Production Register">Production Register</b><i></i>
     </div>
-    <div class="brand">
-      <div class="logo" aria-label="Production Register">
-        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d='M5.5 25.5V7l5 7.2 5-7.2v18.5'/><path d='M19 7h7.5M19 7v18.5M19 16.3h6M19 25.5h7.5'/></svg>
+    <div class="brand" id="sideBrand">
+      <div class="av s34" id="sideAv" aria-hidden="true"></div>
+      <div class="brand-who">
+        <b id="sideName" data-i18n-skip>&mdash;</b>
+        <span id="sideRole" data-i18n-skip></span>
       </div>
     </div>
 
@@ -340,6 +342,6 @@
 <script src="i18n.js?v=4"></script>
 <script src="qr.js?v=1"></script>
 <script src="receipt.js?v=13"></script>
-<script src="app.js?v=31"></script>
+<script src="app.js?v=32"></script>
 </body>
 </html>
