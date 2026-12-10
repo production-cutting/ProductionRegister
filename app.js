@@ -1672,7 +1672,16 @@
         '<button class="btn" type="button" id="ordBack">' + esc(t('Back')) + '</button>' +
         '<div class="ocard-title"><b>' + esc(f.po || '—') + '</b>' +
           '<span>' + esc(f.model || '') + (f.colour ? ' · ' + esc(f.colour) : '') + (f.type ? ' · ' + esc(t(f.type)) : '') + '</span></div>' +
-        '<button class="btn pri" type="button" data-print="' + esc(r.id) + '">' + esc(t('Print receipt')) + '</button>' +
+      '</div>' +
+
+      /* the print button sits at the top of the sheet he fills in by hand */
+      '<div class="printrow rise">' +
+        '<button class="btn pri printnow" type="button" data-print="' + esc(r.id) + '">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+            '<path d="M7 9V4h10v5"/><path d="M7 18H5.5A1.5 1.5 0 0 1 4 16.5v-5A1.5 1.5 0 0 1 5.5 10h13a1.5 1.5 0 0 1 1.5 1.5v5A1.5 1.5 0 0 1 18.5 18H17"/>' +
+            '<path d="M7 14h10v6H7z"/></svg>' +
+          '<span>' + esc(t('Print the receipt')) + '</span></button>' +
+        '<span class="hint">' + esc(t('Prints the receipt on its own, the same sheet as the paper.')) + '</span>' +
       '</div>' +
 
       '<section class="card pad rise fut">' +
