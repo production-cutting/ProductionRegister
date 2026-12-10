@@ -68,7 +68,7 @@ table.pr-tb { width: 100%; border-collapse: collapse; table-layout: fixed; borde
 table.pr-tb th, table.pr-tb td { border: 1px solid #000; text-align: center; font-size: 2.8mm; color: #000; padding: 0 .6mm; }
 table.pr-tb th { height: 9.4mm; font-weight: 700; font-size: 2.7mm; }
 table.pr-tb td { height: 7.2mm; }
-table.pr-tb tr.lay td { height: 9.6mm; }
+table.pr-tb tr.lay td { height: 9.5mm; }
 table.pr-tb td:first-child, table.pr-tb th:first-child { font-weight: 600; }
 table.pr-tb tr.tot td { height: 7.2mm; }
 table.pr-tb td:last-child, table.pr-tb th:last-child { font-weight: 700; }
@@ -77,7 +77,7 @@ table.pr-tb thead { display: table-header-group; }
 
 /* print */
 @media print {
-  @page { size: A4; margin: 9mm; }
+  @page { size: A4; margin: 8mm; }
   /* the app runs dark; the page canvas must print white or the margins come out black */
   :root, html, body { color-scheme: light !important; }
   html, body { width: auto !important; height: auto !important; max-height: none !important; overflow: visible !important;
