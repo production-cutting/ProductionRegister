@@ -509,3 +509,6 @@ html[data-style="flat"] { --gate-ac: #ff5a1e; --gate-ink: #fff; }
 .acc-bd { padding: 14px 16px 16px; }
 .acc-bd > .note { margin: 0 0 2px; }
 .prof-top .prof-head { margin-top: 4px; }
+
+/* the Type control's own name box, when Other is picked */
+#typeOtherWrap { margin-top: 10px; }
