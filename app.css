@@ -649,71 +649,31 @@ html[data-theme="light"] { --line2: #cec6b6; --soft: #f8f3e9; }
 .rolebadge.pend { background: var(--warn-bg); border-color: var(--warn-bd); color: var(--warn-tx); }
 .btn.okbtn { background: var(--ok-bg); border-color: var(--ok-bd); color: var(--ok-tx); font-weight: 600; }
 
-/* ------------------------------------------------- the top bar stays put
-   The header keeps one fixed look: the theme, the accent colour and the design
-   style chosen inside the app do not reach it. Its own colours are literal, so
-   it reads the same in dark, light and dark grey, and under every design. */
-html body .main > header.top {
-  position: sticky !important; top: 0 !important; z-index: 40 !important;
-  background: #0e1116 !important;
-  border-color: rgba(255, 255, 255, .10) !important;
-  border-bottom: 1px solid rgba(255, 255, 255, .10) !important;
-  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
-  box-shadow: 0 12px 26px -22px rgba(0, 0, 0, .95) !important;
-  color: #f2f5f8 !important;
+/* ------------------------------------------------- the sign-in page stays put
+   The sign-in card keeps one fixed look. The theme, the accent colour, the
+   design style, the corners, the spacing and the typeface chosen inside the app
+   never reach it: every colour it uses is pinned here, on #gate, so the card,
+   its terminal and its backdrop read the same for everyone at every setting. */
+#gate {
+  color-scheme: dark;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --rk: 1;
+  --bg: #09090b; --panel: #101013; --panel2: #16161a; --panel3: #1c1c21;
+  --line: #232329; --line2: #2e2e37;
+  --tx: #f3f0ea; --tx2: #d6d6de; --tx3: #b3b3bf; --mut: #8e8e99; --dim: #63636e; --dim2: #5b5b66;
+  --ac: #22e0ff; --ac2: #7ceafc; --ac3: #00b8d9;
+  --acsoft: rgba(34, 224, 255, .15); --ac-text: #9beaf8; --navon-tx: #c9f3fb; --ac-ink: #00141b;
+  --soft: #131318; --soft2: #141418; --menu: #14141a; --menuhover: #1c1c23; --btnhover: #1a1a1f;
+  --track2: #1d1d24; --seg-on: #2a2a33;
+  --err-bg: #26120d; --err-bd: #7f2b1c; --err-tx: #ffd9c7;
+  --ok-bg: #0f2419; --ok-bd: #1f4d33; --ok-tx: #86efac;
+  --warn-bg: #241f0f; --warn-bd: #4d3f1a; --warn-tx: #fcd34d;
+  --topbg: rgba(9, 9, 11, .86); --sh-strong: rgba(0, 0, 0, .9); --sh-soft: rgba(0, 0, 0, .5);
 }
-html body .main > header.top .ptitle,
-html body .main > header.top .mtog,
-html body .main > header.top .who,
-html body .main > header.top .who .n { color: #f2f5f8 !important; }
-html body .main > header.top .mtog { background: transparent !important; border-color: transparent !important; }
-html body .main > header.top .chip {
-  background: rgba(255, 255, 255, .07) !important; border-color: rgba(255, 255, 255, .14) !important;
-  color: #d5dde6 !important;
-}
-html body .main > header.top .chip b,
-html body .main > header.top .chip .dot { color: #d5dde6 !important; }
-html body .main > header.top .chip .dot { background: #22e0ff !important; }
-html body .main > header.top .themebar {
-  background: rgba(255, 255, 255, .06) !important; border-color: rgba(255, 255, 255, .13) !important;
-}
-html body .main > header.top .themebar button { color: #9aa4b0 !important; }
-html body .main > header.top .themebar button:hover { color: #eef2f7 !important; background: rgba(255, 255, 255, .08) !important; }
-html body .main > header.top .themebar button.on,
-html body .main > header.top .themebar button[aria-pressed="true"] {
-  background: rgba(255, 255, 255, .17) !important; color: #ffffff !important;
-  box-shadow: none !important;
-}
-html body .main > header.top .apbtn {
-  background: rgba(255, 255, 255, .06) !important; border-color: rgba(255, 255, 255, .13) !important; color: #c9d2dc !important;
-}
-html body .main > header.top .apbtn:hover { background: rgba(255, 255, 255, .12) !important; color: #ffffff !important; }
-html body .main > header.top .btn {
-  background: rgba(255, 255, 255, .08) !important; border-color: rgba(255, 255, 255, .14) !important; color: #e8edf3 !important;
-}
-html body .main > header.top .btn.pri {
-  background: #eef1f5 !important; border-color: #eef1f5 !important; color: #12151a !important; box-shadow: none !important;
-}
-html body .main > header.top .btn.pri svg { stroke: #12151a !important; }
-html body .main > header.top .who .av {
-  background: linear-gradient(150deg, #3b4552, #232a33) !important; color: #eef2f7 !important;
-  border: 1px solid rgba(255, 255, 255, .16) !important; box-shadow: none !important;
-}
-html body .main > header.top .who .who-t { color: #9aa4b0 !important; }
-/* the account menu belongs to the bar, so it keeps the bar's colours too */
-html body .main > header.top .umenu {
-  background: #12161c !important; border-color: rgba(255, 255, 255, .14) !important; color: #e8edf3 !important;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, .72) !important;
-}
-html body .main > header.top .umenu .hd { border-bottom-color: rgba(255, 255, 255, .12) !important; }
-html body .main > header.top .umenu .hd b { color: #f2f5f8 !important; }
-html body .main > header.top .umenu .hd span { color: #9aa4b0 !important; }
-html body .main > header.top .umenu button { color: #d5dde6 !important; }
-html body .main > header.top .umenu button:hover { background: rgba(255, 255, 255, .09) !important; color: #ffffff !important; }
-html body .main > header.top .umenu .hd .av {
-  background: linear-gradient(150deg, #3b4552, #232a33) !important; color: #eef2f7 !important;
-}
-
-/* the design styles light their text with a glow; the top bar takes none of it */
-html body .main > header.top,
-html body .main > header.top * { text-shadow: none !important; }
+#gate input, #gate button, #gate select, #gate textarea,
+#gate .gate-card, #gate .gate-card h1, #gate .gate-card .gate-foot { font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+#gate .gate-card, #gate .gate-card * { text-shadow: none; }
+#gate .gate-card { border-radius: calc(14px * var(--rk)); }
+#gate .gate-field input, #gate .gate-field select { border-radius: calc(10px * var(--rk)); }
+#gate .gate-btn { border-radius: calc(10px * var(--rk)); }
+#gate .term-win { border-radius: calc(12px * var(--rk)); }
