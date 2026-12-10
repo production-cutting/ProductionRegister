@@ -10,23 +10,33 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2032%2032%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23ff8b46%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23ff4d0f%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%2732%27%20height%3D%2732%27%20rx%3D%278%27%20fill%3D%27url%28%23g%29%27%2F%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%231a0d06%27%20stroke-width%3D%272.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M5.5%2025.5V7l5%207.2%205-7.2v18.5%27%2F%3E%3Cpath%20d%3D%27M19%207h7.5M19%207v18.5M19%2016.3h6M19%2025.5h7.5%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
 <script>
-  /* the theme paints before anything else does, so a phone never flashes the
-     wrong palette while the app is still asking the server who is signed in */
+  /* the appearance paints before anything else does, so a phone never flashes
+     the wrong palette while the app is still asking the server who is signed in */
   (function () {
     try {
-      var t = localStorage.getItem('pr-theme') || 'dark';
-      var c = localStorage.getItem('pr-corners') || 'soft';
-      var d = document.documentElement;
-      var map = { light: ['theme', 'light'], grey: ['theme', 'grey'], glass: ['style', 'glass'],
-        '3d': ['style', '3d'], flat: ['style', 'flat'], neon: ['style', 'neon'] };
-      var m = map[t];
-      if (m) d.setAttribute('data-' + m[0], m[1]);
-      d.style.setProperty('--rk', c === 'square' ? '0' : c === 'round' ? '1.7' : '1');
+      var a = JSON.parse(localStorage.getItem('pr-appearance') || '{}') || {};
+      var d = document.documentElement, ac = String(a.accent || '');
+      if (a.theme && a.theme !== 'dark') d.setAttribute('data-theme', a.theme);
+      if (a.style && a.style !== 'default') d.setAttribute('data-style', a.style);
+      if (a.corners && a.corners !== 'soft') d.setAttribute('data-corners', a.corners);
+      if (a.density && a.density !== 'cozy') d.setAttribute('data-density', a.density);
+      if (a.font && a.font !== 'default') d.setAttribute('data-font', a.font);
+      if (/^#[0-9a-f]{6}$/i.test(ac) && ac.toLowerCase() !== '#ff5a1e') {
+        d.setAttribute('data-accent', ac);
+        d.style.setProperty('--ac', ac);
+        var n = parseInt(ac.slice(1), 16);
+        var lum = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+        d.style.setProperty('--ac-ink', lum > 0.62 ? '#140d06' : '#fff');
+      }
+      if (/^#[0-9a-f]{6}$/i.test(a.bgc || '')) d.style.setProperty('--bg', a.bgc);
+      if (/^#[0-9a-f]{6}$/i.test(a.panelc || '')) d.style.setProperty('--panel', a.panelc);
+      if (/^#[0-9a-f]{6}$/i.test(a.numc || '')) d.style.setProperty('--numc', a.numc);
+      d.style.setProperty('--rk', a.corners === 'sharp' ? '0' : a.corners === 'round' ? '1.7' : '1');
     } catch (e) {}
   })();
 </script>
 <link rel="stylesheet" href="dash.css?v=1">
-<link rel="stylesheet" href="app.css?v=13">
+<link rel="stylesheet" href="app.css?v=15">
 <link rel="stylesheet" href="receipt.css?v=26">
 <style>
   /* the starfield fills the gate behind the card */
@@ -126,6 +136,11 @@
     <button class="gate-btn" id="gateBtn" type="submit">Sign in</button>
     <p class="gate-alt"><button type="button" id="gateAlt">New here? Create an account</button></p>
   </form>
+  <div class="seg langseg" id="gateLang" role="group" aria-label="Language">
+    <button type="button" data-lang="en" class="on" data-i18n-skip>EN</button>
+    <button type="button" data-lang="ar" data-i18n-skip>عربي</button>
+    <button type="button" data-lang="tr" data-i18n-skip>TR</button>
+  </div>
 </div>
 
 <!-- ================================== app ================================== -->
@@ -140,11 +155,6 @@
       <div class="logo" aria-label="Production Register">
         <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d='M5.5 25.5V7l5 7.2 5-7.2v18.5'/><path d='M19 7h7.5M19 7v18.5M19 16.3h6M19 25.5h7.5'/></svg>
       </div>
-      <div class="brand-who">
-        <b id="whoName">—</b>
-        <span id="whoRole">Data entry</span>
-      </div>
-      <span class="avslot" id="whoAv"></span>
     </div>
 
     <nav class="nav" id="nav">
@@ -180,12 +190,6 @@
       </a>
     </nav>
 
-    <div class="foot">
-      <button class="btn" id="signOut" style="width:100%;justify-content:center">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 5H6v14h9"/><path d="M14 12h7m-3-3 3 3-3 3"/></svg>
-        <span>Sign out</span>
-      </button>
-    </div>
   </aside>
 
   <div class="main">
@@ -200,11 +204,35 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
         <span>Add order</span>
       </button>
-      <span class="seg langseg" id="appLang" role="group" aria-label="Language">
-        <button type="button" data-lang="en" class="on" data-i18n-skip>EN</button>
-        <button type="button" data-lang="ar" data-i18n-skip>عربي</button>
-        <button type="button" data-lang="tr" data-i18n-skip>TR</button>
-      </span>
+      <div class="themebar" id="themebar" role="group" aria-label="Colour theme">
+        <button type="button" data-set="dark" title="Dark" aria-label="Dark theme" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14.5A8 8 0 0 1 9.5 4a8.2 8.2 0 1 0 10.5 10.5Z"/></svg>
+        </button>
+        <button type="button" data-set="light" title="Light" aria-label="Light theme" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M4.6 12H2.4M21.6 12h-2.2M6.3 6.3 4.8 4.8M19.2 19.2l-1.5-1.5M17.7 6.3l1.5-1.5M4.8 19.2l1.5-1.5"/></svg>
+        </button>
+        <button type="button" data-set="grey" title="Dark grey" aria-label="Dark grey theme" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.2"/><path d="M12 3.8a8.2 8.2 0 0 0 0 16.4Z" fill="currentColor" stroke="none"/></svg>
+        </button>
+      </div>
+      <button class="apbtn" id="apOpen" type="button" title="Appearance: colours and design" aria-label="Appearance: colours and design" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-1.9 0-1.2-.9-1.6-.9-2.5 0-.8.6-1.4 1.5-1.4H17a4 4 0 0 0 4-4c0-4.5-4-8.2-9-8.2Z"/><circle cx="7.5" cy="11.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="10.5" cy="7.6" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="8.4" r="1.1" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <div class="who" id="who" tabindex="0" role="button" aria-haspopup="menu" aria-label="Account menu">
+        <div class="av" id="whoAv" aria-hidden="true"></div>
+        <div class="txt">
+          <div class="n"><span id="whoName">—</span><span class="who-t" id="whoRole">Data entry</span></div>
+        </div>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:12px;height:12px;opacity:.65;flex:0 0 auto"><path d="m6 9 6 6 6-6"/></svg>
+        <div class="umenu" id="uMenu" role="menu">
+          <div class="hd hd-av"><span class="av s24" id="uMenuAv" aria-hidden="true"></span><div><b id="uMenuName">—</b><span id="uMenuSub">—</span></div></div>
+          <button type="button" data-a="profile">Profile</button>
+          <button type="button" data-a="appearance">Appearance &amp; colours</button>
+          <button type="button" data-a="pass">Change my password</button>
+          <button type="button" data-a="users" id="uMenuUsers">Users &amp; roles</button>
+          <button type="button" data-a="out" id="signOut">Sign out</button>
+        </div>
+      </div>
     </header>
     <div class="page" id="page"></div>
   </div>
@@ -212,13 +240,106 @@
 
 <div id="receiptSheet" aria-hidden="true"></div>
 
+<!-- ============================= appearance ============================= -->
+<div class="apwrap" id="apWrap">
+  <div class="apscrim" id="apScrim"></div>
+  <section class="ap" role="dialog" aria-modal="true" aria-labelledby="apTitle">
+    <div class="ap-hd">
+      <div><b id="apTitle">Appearance</b><span>Colours and layout, saved to your account.</span></div>
+      <button type="button" class="ap-x" id="apClose" aria-label="Close appearance">&#10005;</button>
+    </div>
+    <div class="ap-bd">
+      <div class="ap-sec">
+        <div class="ap-lab">Language</div>
+        <div class="ap-seg" id="apLang" role="group" aria-label="Language">
+          <button type="button" data-v="en">English</button>
+          <button type="button" data-v="ar">العربية</button>
+          <button type="button" data-v="tr">Türkçe</button>
+        </div>
+      </div>
+      <div class="ap-sec">
+        <div class="ap-lab">Theme</div>
+        <div class="ap-seg" id="apTheme" role="group" aria-label="Theme">
+          <button type="button" data-v="dark">Dark</button>
+          <button type="button" data-v="light">Light</button>
+          <button type="button" data-v="grey">Dark grey</button>
+        </div>
+      </div>
+      <div class="ap-sec">
+        <div class="ap-lab">Accent colour</div>
+        <div class="ap-sws" id="apSwatches" role="group" aria-label="Accent colour"></div>
+        <label class="ap-custom"><input type="color" id="apColor" aria-label="Custom accent colour">Any colour you like</label>
+      </div>
+      <div class="ap-sec">
+        <div class="ap-lab">Design</div>
+        <div class="ap-seg" id="apStyle" role="group" aria-label="Design">
+          <button type="button" data-v="default">Default</button>
+          <button type="button" data-v="glass">Glass</button>
+          <button type="button" data-v="3d">3D depth</button>
+          <button type="button" data-v="flat">Flat</button>
+          <button type="button" data-v="neon">Neon HUD</button>
+        </div>
+      </div>
+      <div class="ap-sec">
+        <div class="ap-lab">Your own colours</div>
+        <label class="ap-custom"><input type="color" id="apBg" aria-label="Background colour">Background</label>
+        <label class="ap-custom"><input type="color" id="apPanel" aria-label="Panel colour">Panels</label>
+        <label class="ap-custom"><input type="color" id="apChart" aria-label="Chart colour">Chart bars</label>
+        <label class="ap-custom"><input type="color" id="apNum" aria-label="Number colour">Numbers</label>
+      </div>
+      <div class="ap-sec">
+        <div class="ap-lab">Click sound</div>
+        <div class="ap-seg" id="apSound" role="group" aria-label="Click sound">
+          <button type="button" data-v="on">Sound on</button>
+          <button type="button" data-v="off">Muted</button>
+        </div>
+        <div class="ap-picks" id="apClickPick" role="group" aria-label="Which click sound">
+          <button type="button" data-v="tick">Tick</button>
+          <button type="button" data-v="wood">Woodblock</button>
+          <button type="button" data-v="pop">Pop</button>
+          <button type="button" data-v="switch">Switch</button>
+          <button type="button" data-v="deep">Deep tap</button>
+          <button type="button" data-v="glass">Glass</button>
+        </div>
+      </div>
+      <div class="ap-sec">
+        <div class="ap-lab">Corners</div>
+        <div class="ap-seg" id="apCorners" role="group" aria-label="Corners">
+          <button type="button" data-v="soft">Soft</button>
+          <button type="button" data-v="sharp">Square</button>
+          <button type="button" data-v="round">Round</button>
+        </div>
+      </div>
+      <div class="ap-sec">
+        <div class="ap-lab">Spacing</div>
+        <div class="ap-seg" id="apDensity" role="group" aria-label="Spacing">
+          <button type="button" data-v="cozy">Comfortable</button>
+          <button type="button" data-v="compact">Compact</button>
+        </div>
+      </div>
+      <div class="ap-sec">
+        <div class="ap-lab">Typeface</div>
+        <div class="ap-seg" id="apFont" role="group" aria-label="Typeface">
+          <button type="button" data-v="default">Default</button>
+          <button type="button" data-v="serif">Serif</button>
+          <button type="button" data-v="mono">Mono</button>
+        </div>
+      </div>
+    </div>
+    <div class="ap-ft">
+      <button type="button" class="ap-reset" id="apReset">Reset</button>
+      <span class="ap-note">Saved to your account, so it follows you to any device.</span>
+    </div>
+  </section>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="stock.js?v=1"></script>
-<script src="i18n.js?v=2"></script>
+<script src="i18n.js?v=3"></script>
 <script src="qr.js?v=1"></script>
 <script src="receipt.js?v=13"></script>
-<script src="app.js?v=17"></script>
+<script src="app.js?v=19"></script>
 </body>
 </html>
