@@ -560,3 +560,23 @@ table.futab tr.rem td, table.futab tr.rem th { font-weight: 600; }
   table.futab th, table.futab td { padding: 7px 8px; }
   .fuin { width: 52px; }
 }
+
+/* ---------- one order: its spreads ---------- */
+.splist { display: grid; gap: 10px; margin-bottom: 12px; }
+.spcard { border: 1px solid var(--line); border-radius: calc(12px * var(--rk)); background: var(--panel2); padding: 11px 12px; }
+.spcard-h { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.spcard-h b { font-size: var(--fs-13); }
+.spkind { font-size: var(--fs-10); letter-spacing: .08em; text-transform: uppercase; padding: 2px 7px;
+  border-radius: calc(6px * var(--rk)); color: var(--ac-text);
+  background: color-mix(in srgb, var(--ac) 14%, transparent); border: 1px solid color-mix(in srgb, var(--ac) 26%, transparent); }
+.spmeta { font-size: var(--fs-11); color: var(--mut); flex: 1 1 auto; min-width: 0; }
+.spcard-h .btn { padding: 5px 9px; font-size: var(--fs-11); }
+.spprog { display: flex; gap: 14px; flex-wrap: wrap; margin: 8px 0 4px; font-size: var(--fs-11); color: var(--mut); }
+.spprog b { color: var(--tx); }
+.sptwrap { overflow-x: auto; border: 1px solid var(--line); border-radius: calc(10px * var(--rk)); margin-top: 8px; }
+table.sptab { width: 100%; border-collapse: collapse; font-size: var(--fs-12); }
+table.sptab th, table.sptab td { padding: 7px 9px; text-align: center; border-bottom: 1px solid var(--rowline); white-space: nowrap; }
+table.sptab thead th { font-size: var(--fs-10); letter-spacing: .05em; text-transform: uppercase; color: var(--dim); background: var(--panel3); }
+table.sptab .fulab { text-align: left; font-weight: 600; color: var(--tx2); position: sticky; left: 0; background: var(--panel2); }
+.spsave { display: flex; align-items: center; gap: 9px; margin-top: 9px; }
+.spform { border-top: 1px dashed var(--line2); padding-top: 12px; }
