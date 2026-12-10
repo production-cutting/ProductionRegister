@@ -700,3 +700,11 @@ html[data-theme="light"] { --line2: #cec6b6; --soft: #f8f3e9; }
 #modelHint { min-height: 14px; }
 #modelHint.known { color: var(--ok-tx); }
 #modelHint.fresh { color: var(--ac-text); }
+
+/* the print button above the sheet he fills in by hand: one press prints the
+   receipt alone, and the button itself never reaches the paper */
+.printrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 12px; }
+.printrow .btn { display: inline-flex; align-items: center; gap: 7px; }
+.printrow .btn svg { width: 15px; height: 15px; }
+.printrow .hint { margin: 0; }
+@media print { .printrow { display: none !important; } }
