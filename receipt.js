@@ -115,7 +115,7 @@
 
     return '' +
       '<div class="pr-top">' +
-        '<div class="pr-brand"><i>M</i><span>' + esc(NAME) + '</span></div>' +
+        '<div class="pr-brand"><i>M</i><span>' + esc(NAME) + '</span><em>سجل الإنتاج</em></div>' +
         '<div class="pr-ems"><b>EMS</b></div>' +
         '<div class="pr-date">' +
           '<div><em>Printing Date</em><strong>' + esc(fmtDate(new Date().toISOString().slice(0, 10))) + '</strong>' +
