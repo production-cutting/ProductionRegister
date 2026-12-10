@@ -36,7 +36,7 @@
   })();
 </script>
 <link rel="stylesheet" href="dash.css?v=1">
-<link rel="stylesheet" href="app.css?v=23">
+<link rel="stylesheet" href="app.css?v=24">
 <link rel="stylesheet" href="receipt.css?v=26">
 <style>
   /* the starfield fills the gate behind the card */
@@ -59,8 +59,8 @@
 </div>
 
 <div id="gate">
-  <canvas id="gateSpace" aria-hidden="true"></canvas>
-  <svg class="hud-ring" viewBox="0 0 600 600" aria-hidden="true">
+  <canvas id="gateSpace" aria-hidden="true" hidden></canvas>
+  <svg class="hud-ring" viewBox="0 0 600 600" aria-hidden="true" hidden>
     <g class="spin-b" fill="none">
       <circle cx="300" cy="300" r="292" stroke="currentColor" stroke-opacity=".18" stroke-width="1"/>
       <circle cx="300" cy="300" r="284" stroke="currentColor" stroke-opacity=".1" stroke-width="1" stroke-dasharray="2 9"/>
@@ -91,9 +91,7 @@
     </div>
 
     <div class="gate-brand">
-      <div class="logo" aria-label="Production Register">
-        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d='M5.5 25.5V7l5 7.2 5-7.2v18.5'/><path d='M19 7h7.5M19 7v18.5M19 16.3h6M19 25.5h7.5'/></svg>
-      </div>
+      <div class="logo" aria-label="Mahmoud Elsayed" data-i18n-skip>ME</div>
       <div><b data-i18n-skip>Mahmoud Elsayed</b><span data-i18n-skip>Owner</span></div>
     </div>
 
@@ -133,10 +131,10 @@
     </label>
 
     <button class="gate-btn" id="gateBtn" type="submit">Sign in</button>
+    <p class="gate-foot" data-i18n-skip>Production Register</p>
+    <p class="gate-alt"><button type="button" id="gateAlt">New here? Create an account</button></p>
     <p class="gate-alt"><button type="button" id="gateForgot">Forgot your password?</button></p>
     <p class="gate-hint" id="gateForgotNote" hidden>There is no email on these accounts. Ask the admin to reset your password from the People page.</p>
-    <p class="gate-alt"><button type="button" id="gateAlt">Create an account</button></p>
-    <p class="gate-foot" data-i18n-skip>Production Register</p>
   </form>
 
   <div class="term-win" id="gateWin" aria-hidden="true">
