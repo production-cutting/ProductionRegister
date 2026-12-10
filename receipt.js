@@ -148,7 +148,7 @@
             '</div>' +
           '</div>' +
           '<div class="pr-bar">Production Receipt</div>' +
-          '<div class="pr-open"><em>Open Production</em><b>' + esc(open) + '</b></div>' +
+          '<div class="pr-open"><span class="lbl">Open Production</span><span class="val">' + esc(open) + '</span></div>' +
           '<div class="pr-two">' +
             '<div><em>Sorting Date</em><b>' + esc(dmy(f.outDate || f.inDate || r.date)) + '</b></div>' +
             '<div><em>Sent To</em><b>Sewing</b></div>' +
@@ -169,8 +169,8 @@
             totalRow(sizeMap(cutSizes), cols) +
           '</tbody></table>';
       }
-      body += '<table class="pr-tb' + (pageNo === 1 ? '' : ' top') + '"><thead>' + headRow(cols) + '</thead><tbody>' +
-        layingRows(chunk, cols) + '</tbody></table>';
+      body += '<div class="pr-lay"><table class="pr-tb' + (pageNo === 1 ? '' : ' top') + '"><thead>' + headRow(cols) +
+        '</thead><tbody>' + layingRows(chunk, cols) + '</tbody></table></div>';
 
       out += '<div class="paper">' + body + '</div>';
     });
