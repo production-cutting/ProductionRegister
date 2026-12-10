@@ -76,8 +76,8 @@ table.pr-tb thead { display: table-header-group; }
   body > *:not(#receiptSheet) { display: none !important; }
   #receiptSheet { position: static; display: block !important; width: 100% !important; background: none; overflow: visible; backdrop-filter: none; }
   .rs-bar { display: none !important; }
-  .paper { width: 100% !important; max-width: 100% !important; min-height: 0; margin: 0 !important; padding: 0 !important; box-shadow: none; page-break-after: always; }
-  .paper:last-child { page-break-after: auto; }
+  .paper { width: 100% !important; max-width: 100% !important; min-height: 0; margin: 0 !important; padding: 0 !important; box-shadow: none; }
+  .paper + .paper { break-before: page; page-break-before: always; }
 }
 
 @media (max-width: 860px) {
