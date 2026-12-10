@@ -123,58 +123,56 @@
     var orderSizes = f.orderSizes || [];
     var cutSizes = f.cutSizes || [];
     var cols = columnsFor(layings, orderSizes, cutSizes);
+    var open = [f.type || '', num(r.qty)].filter(Boolean).join('  \u00b7  ');
 
-    var chunks = [];
-    chunks.push(layings.slice(0, FIRST_PAGE_LAYINGS));
-    for (var i = FIRST_PAGE_LAYINGS; i < layings.length; i += NEXT_PAGE_LAYINGS) {
-      chunks.push(layings.slice(i, i + NEXT_PAGE_LAYINGS));
-    }
-    var pages = chunks.length;
+    var body =
+      '<div class="pr-ems"><b>EMS</b></div>' +
+      '<div class="pr-head">' +
+        '<div class="pr-brand"><i>M</i><span>' + esc(NAME) + '</span><em dir="rtl">\u0633\u062c\u0644 \u0627\u0644\u0625\u0646\u062a\u0627\u062c</em></div>' +
+        '<div class="pr-when">' +
+          '<div><em>Date</em><strong>' + esc(dmy(f.inDate || r.date)) + '</strong></div>' +
+          '<div class="pr-qr">' + qr('PO:' + (f.po || '') + '|MODEL:' + (f.model || '') + '|COLOR:' + (f.colour || '')) +
+            '<u>1/1</u></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="pr-bar">Production Receipt</div>' +
+      '<div class="pr-open"><span class="lbl">Open Production</span><span class="val">' + esc(open) + '</span></div>' +
+      '<div class="pr-two">' +
+        '<div><em>Sorting Date</em><b>' + esc(dmy(f.outDate || f.inDate || r.date)) + '</b></div>' +
+        '<div><em>Sent To</em><b>Sewing</b></div>' +
+      '</div>' +
+      '<div class="pr-four">' +
+        '<div><em>Customer</em><b>' + esc(f.customer || '') + '</b></div>' +
+        '<div><em>Model</em><b>' + esc(f.model || '') + '</b></div>' +
+        '<div><em>Color</em><b>' + esc(f.colour || '') + '</b></div>' +
+        '<div><em>PO NO</em><b>' + esc(f.po || '') + '</b></div>' +
+      '</div>' +
+      '<div class="pr-bar">Size Breakdown</div>' +
+      '<table class="pr-tb"><thead>' + headRow(cols) + '</thead><tbody>' +
+        figureRow('Order Qty +5%', sizeMap(orderSizes), cols) +
+        totalRow(sizeMap(orderSizes), cols) +
+      '</tbody></table>' +
+      '<table class="pr-tb"><thead>' + headRow(cols) + '</thead><tbody>' +
+        figureRow('Cutting Qty', sizeMap(cutSizes), cols) +
+        totalRow(sizeMap(cutSizes), cols) +
+      '</tbody></table>' +
+      '<table class="pr-tb"><thead>' + headRow(cols) + '</thead><tbody>' +
+        layingRows(layings, cols) + '</tbody></table>';
 
-    var out = '';
-    chunks.forEach(function (chunk, index) {
-      var pageNo = index + 1;
-      var body = '';
-      if (pageNo === 1) {
-        var open = [f.type || '', num(r.qty)].filter(Boolean).join('  ·  ');
-        body +=
-          '<div class="pr-ems"><b>EMS</b></div>' +
-          '<div class="pr-head">' +
-            '<div class="pr-brand"><i>M</i><span>' + esc(NAME) + '</span><em dir="rtl">سجل الإنتاج</em></div>' +
-            '<div class="pr-when">' +
-              '<div><em>Date</em><strong>' + esc(dmy(f.inDate || r.date)) + '</strong></div>' +
-              '<div class="pr-qr">' + qr('PO:' + (f.po || '') + '|MODEL:' + (f.model || '') + '|COLOR:' + (f.colour || '')) +
-                '<u>' + pageNo + '/' + pages + '</u></div>' +
-            '</div>' +
-          '</div>' +
-          '<div class="pr-bar">Production Receipt</div>' +
-          '<div class="pr-open"><span class="lbl">Open Production</span><span class="val">' + esc(open) + '</span></div>' +
-          '<div class="pr-two">' +
-            '<div><em>Sorting Date</em><b>' + esc(dmy(f.outDate || f.inDate || r.date)) + '</b></div>' +
-            '<div><em>Sent To</em><b>Sewing</b></div>' +
-          '</div>' +
-          '<div class="pr-four">' +
-            '<div><em>Customer</em><b>' + esc(f.customer || '') + '</b></div>' +
-            '<div><em>Model</em><b>' + esc(f.model || '') + '</b></div>' +
-            '<div><em>Color</em><b>' + esc(f.colour || '') + '</b></div>' +
-            '<div><em>PO NO</em><b>' + esc(f.po || '') + '</b></div>' +
-          '</div>' +
-          '<div class="pr-bar">Size Breakdown</div>' +
-          '<table class="pr-tb"><thead>' + headRow(cols) + '</thead><tbody>' +
-            figureRow('Order Qty +5%', sizeMap(orderSizes), cols) +
-            totalRow(sizeMap(orderSizes), cols) +
-          '</tbody></table>' +
-          '<table class="pr-tb"><thead>' + headRow(cols) + '</thead><tbody>' +
-            figureRow('Cutting Qty', sizeMap(cutSizes), cols) +
-            totalRow(sizeMap(cutSizes), cols) +
-          '</tbody></table>';
-      }
-      body += '<div class="pr-lay"><table class="pr-tb' + (pageNo === 1 ? '' : ' top') + '"><thead>' + headRow(cols) +
-        '</thead><tbody>' + layingRows(chunk, cols) + '</tbody></table></div>';
+    return '<div class="paper">' + body + '</div>';
+  }
 
-      out += '<div class="paper">' + body + '</div>';
-    });
-    return out;
+  /* the sheet flows onto a second page when the layings need one; the size
+     header repeats there on its own. The serial under the QR counts them. */
+  function stampPages() {
+    var paper = document.querySelector('#rsPages .paper');
+    var serial = document.querySelector('#rsPages .pr-qr u');
+    if (!paper || !serial) return;
+    var pad = 2 * 34;                        /* the 9mm paper padding, in px */
+    var pagePx = (279 / 25.4) * 96;          /* A4 minus the 9mm print margin */
+    var content = Math.max(0, paper.scrollHeight - pad);
+    var pages = Math.max(1, Math.ceil((content - 4) / pagePx));
+    serial.textContent = '1/' + pages;
   }
 
   function close() {
@@ -200,6 +198,7 @@
       if (!box) return;
       if (!r) { box.innerHTML = '<div class="paper"><div style="padding:20px">This order is not available.</div></div>'; return; }
       box.innerHTML = receiptPages(r);
+      stampPages();
     }).catch(function (err) {
       var box = document.getElementById('rsPages');
       if (box) box.innerHTML = '<div class="paper"><div style="padding:20px">' + esc(err.message || 'Could not load the order.') + '</div></div>';
