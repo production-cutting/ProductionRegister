@@ -598,7 +598,8 @@
     $('whoName').setAttribute('data-i18n-skip', '');
     $('whoRole').textContent = user.owner ? 'Owner' : user.admin ? 'Admin' : 'Data entry';
     $('whoRole').setAttribute('data-i18n-skip', '');
-    setAdminNav(!!user.admin);
+    setAdminNav(permsOf(user).admin);
+    setPermNav();
     paintSideAvatar();
     /* someone whose password was reset by the admin lands on their profile with
        the notice in front of them */
@@ -660,6 +661,35 @@
   /* The Admin section belongs to an admin only. The server refuses the data to
      everyone else; this keeps the links out of reach on the screen too, both by
      the hidden attribute and by display, so no stylesheet can bring them back. */
+  /* What this account may do. The server refuses a switched-off action on its
+     own; these helpers only keep the controls in step with the switches. */
+  var PERM_KEYS = ['view', 'add', 'edit', 'delete', 'spreads', 'export', 'admin'];
+  var PERM_LABEL = {
+    view: 'View orders', add: 'Add order', edit: 'Edit order', 'delete': 'Delete order',
+    spreads: 'Work with spreads', export: 'Export to Excel', admin: 'See the admin section'
+  };
+
+  function permsOf(u) {
+    var p = (u && u.perms) || {}, out = {};
+    PERM_KEYS.forEach(function (k) {
+      if (u && u.owner) out[k] = true;
+      else out[k] = p[k] === undefined ? (k !== 'admin') : !!p[k];
+    });
+    return out;
+  }
+  function may(k) { return !!state.user && permsOf(state.user)[k]; }
+
+  function setPermNav() {
+    var p = permsOf(state.user);
+    [['navEntry', p.add], ['navSpread', p.spreads]].forEach(function (pair) {
+      var el = $(pair[0]);
+      if (!el) return;
+      el.hidden = !pair[1];
+      el.style.display = pair[1] ? '' : 'none';
+      if (pair[1]) el.removeAttribute('aria-hidden'); else el.setAttribute('aria-hidden', 'true');
+    });
+  }
+
   function setAdminNav(on) {
     ['navAll', 'navPeople', 'adminGl', 'uMenuUsers'].forEach(function (id) {
       var el = $(id);
@@ -698,13 +728,16 @@
     state.orderId = om ? Number(om[1]) : null;
     if (om) view = 'order';
     if (!TITLES[view]) view = 'home';
-    if ((view === 'all' || view === 'people') && !(state.user && state.user.admin)) view = 'mine';
+    if (!viewAllowed(view)) {
+      toast(t('You do not have permission for that'), true);
+      view = may('view') ? 'home' : 'profile';
+    }
     state.view = view;
     /* the list pages open with the cursor already in the search box */
     state.focusSearch = (view === 'orders');
     /* the Add order page is for recording: no second button to the page itself */
     var nb = $('newBtn');
-    if (nb) nb.hidden = (view === 'entry');
+    if (nb) { nb.hidden = (view === 'entry') || !may('add'); }
     var links = document.querySelectorAll('#nav a[data-view]');
     for (var i = 0; i < links.length; i++) {
       links[i].classList.toggle('on', links[i].getAttribute('data-view') === view);
@@ -721,6 +754,16 @@
     else if (view === 'all') renderAll();
     else if (view === 'people') renderPeople();
     else if (view === 'profile') renderProfile();
+  }
+
+  /* a view behind a switch that is off never opens, even from the address bar */
+  function viewAllowed(view) {
+    if (!state.user) return true;
+    if (view === 'entry') return may('add');
+    if (view === 'spread') return may('spreads');
+    if (view === 'all' || view === 'people') return may('admin');
+    if (view === 'orders' || view === 'order' || view === 'mine' || view === 'models') return may('view');
+    return true;
   }
 
   function emptyCard(title, sub) {
@@ -764,7 +807,7 @@
         '<td>' + esc(f.type || '') + '</td>' +
         '<td class="muted">' + esc(sizesText(f)) + '</td>' +
         '<td class="num">' + esc(String(r.qty || 0)) + '</td>' +
-        '<td><button class="btn" data-del="' + esc(r.id) + '" title="' + esc(t('Delete')) + '">' + esc(t('Delete')) + '</button></td>' +
+        '<td>' + (may('delete') ? '<button class="btn" data-del="' + esc(r.id) + '" title="' + esc(t('Delete')) + '">' + esc(t('Delete')) + '</button>' : '') + '</td>' +
         '</tr>';
     }).join('');
     return '<div class="tbwrap"><table class="tb"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>';
@@ -1283,9 +1326,9 @@
             return '<button type="button" data-status="' + tb[0] + '"' + (F.status === tb[0] ? ' class="on"' : '') + '>' + esc(t(tb[1])) + '</button>';
           }).join('') +
         '</div>' +
-        '<button type="button" class="btn" id="exportBtn">' +
+        (may('export') ? '<button type="button" class="btn" id="exportBtn">' +
           '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 4v10m0 0 4-4m-4 4-4-4"/><path d="M5 18h14"/></svg>' +
-          '<span>' + esc(t('Export to Excel')) + '</span></button>' +
+          '<span>' + esc(t('Export to Excel')) + '</span></button>' : '') +
       '</div>' +
       '<div class="trow filters">' +
         '<select id="fModelFilter"><option value="">' + esc(t('Model')) + '</option>' +
@@ -1361,7 +1404,7 @@
     $('fColourFilter').addEventListener('change', function () { F.colour = this.value; drawOrders(); });
     $('fFrom').addEventListener('change', function () { F.from = this.value; drawOrders(); });
     $('fTo').addEventListener('change', function () { F.to = this.value; drawOrders(); });
-    $('exportBtn').addEventListener('click', function () { exportRows(rows); });
+    if ($('exportBtn')) $('exportBtn').addEventListener('click', function () { exportRows(rows); });
   }
 
   function exportRows(rows) {
@@ -2090,6 +2133,9 @@
           '<td class="num">' + esc(String(p.qty)) + '</td>' +
           '<td class="muted">' + esc(p.last_entry ? formatDate(p.last_entry) : '—') + '</td>' +
           '<td class="rowact">' +
+            (!p.owner
+              ? '<button class="btn permbtn" type="button" data-perm-for="' + esc(p.id) + '" aria-expanded="false">' + esc(t('Permissions')) + '</button>'
+              : '') +
             (canRole
               ? '<select class="rolesel" data-role-for="' + esc(p.id) + '" aria-label="' + esc(t('Role')) + '">' +
                   '<option value="user"' + (p.admin ? '' : ' selected') + '>' + esc(t('Data entry')) + '</option>' +
@@ -2106,7 +2152,60 @@
       }).join('');
       body.innerHTML = '<div class="tbwrap"><table class="tb"><thead>' + head + '</thead><tbody>' + html + '</tbody></table></div>';
       applyI18n(body);
+      /* one switch per permission, saved the moment it is flipped */
+      function permRow(p) {
+        var on = p.perms || {};
+        return '<tr class="permrow" data-permrow="' + esc(p.id) + '"><td colspan="6">' +
+          '<div class="permwrap">' +
+            '<div class="permhead">' + esc(t('What this person may do')) + '</div>' +
+            '<div class="permgrid">' +
+              PERM_KEYS.map(function (k) {
+                var id = 'pm-' + p.id + '-' + k;
+                return '<label class="ptog" for="' + id + '">' +
+                  '<input type="checkbox" id="' + id + '" data-perm="' + k + '"' + (on[k] ? ' checked' : '') + '>' +
+                  '<span class="ptog-track"><span class="ptog-dot"></span></span>' +
+                  '<span class="ptog-tx">' + esc(t(PERM_LABEL[k])) + '</span></label>';
+              }).join('') +
+            '</div>' +
+          '</div></td></tr>';
+      }
+
+      body.addEventListener('click', function (ev) {
+        var pb = ev.target.closest('[data-perm-for]');
+        if (!pb) return;
+        var id = pb.getAttribute('data-perm-for');
+        var open = body.querySelector('[data-permrow="' + id + '"]');
+        if (open) { open.parentNode.removeChild(open); pb.setAttribute('aria-expanded', 'false'); return; }
+        var p = rows.filter(function (x) { return String(x.id) === String(id); })[0];
+        if (!p) return;
+        pb.setAttribute('aria-expanded', 'true');
+        var tr = pb.closest('tr');
+        tr.insertAdjacentHTML('afterend', permRow(p));
+        applyI18n(body);
+      });
+
       body.addEventListener('change', function (ev) {
+        var box = ev.target.closest('[data-perm]');
+        if (box) {
+          var wrap = box.closest('[data-permrow]');
+          var pid = wrap.getAttribute('data-permrow');
+          var perms = {};
+          wrap.querySelectorAll('[data-perm]').forEach(function (b) { perms[b.getAttribute('data-perm')] = b.checked; });
+          wrap.classList.add('saving');
+          api('/api/people/' + pid + '/perms', { method: 'POST', body: { perms: perms } })
+            .then(function (data) {
+              wrap.classList.remove('saving');
+              var who = rows.filter(function (x) { return String(x.id) === String(pid); })[0];
+              if (who && data && data.user) who.perms = data.user.perms;
+              toast(t('Permissions saved'));
+            })
+            .catch(function (err) {
+              wrap.classList.remove('saving');
+              toast(err.message, true);
+              renderPeople();
+            });
+          return;
+        }
         var sel = ev.target.closest('[data-role-for]');
         if (!sel) return;
         var id = sel.getAttribute('data-role-for');
