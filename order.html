@@ -92,8 +92,10 @@
 
   function paint(o) {
     var lays = o.layings || [];
-    var layBlocks = lays.map(function (l) {
-      return '<div class="lay"><div class="layh"><b>Laying No ' + esc(l.no) + '</b><span>' + esc(num(l.qty)) + '</span></div>' +
+    /* the page numbers the layings in order, 1, 2, 3 ... The number recorded
+       behind the scenes stays out of it. */
+    var layBlocks = lays.map(function (l, i) {
+      return '<div class="lay"><div class="layh"><b>Laying No ' + (i + 1) + '</b><span>' + esc(num(l.qty)) + '</span></div>' +
         chips(l.sizes) + '</div>';
     }).join('');
 
