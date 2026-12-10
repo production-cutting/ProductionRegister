@@ -64,6 +64,19 @@
     return hit ? hit.type : '';
   }
 
+  /* the colour list follows the chosen model, and keeps a colour already picked
+     when that colour belongs to the new model too */
+  function syncColours() {
+    var sel = $('fColour');
+    if (!sel) return;
+    var keep = sel.value;
+    var list = coloursFor($('fModel').value);
+    sel.innerHTML = '<option value="">' + esc(t('Pick a colour')) + '</option>' +
+      list.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('');
+    if (keep && list.indexOf(keep) >= 0) sel.value = keep;
+    applyI18n(sel.parentElement);
+  }
+
   /* ------------------------------------------------------------- tokens */
 
   function readToken() {
