@@ -868,7 +868,7 @@
       line('Entered sorting', g.entered ? formatDate(g.entered) : '—') +
       line('Left sorting', g.openOut || !g.left ? '—' : formatDate(g.left)) +
       line('Gone out', g.gone.toLocaleString('en-US')) +
-      line('Remaining in sorting', g.remaining.toLocaleString('en-US'), 'hl') +
+      line('Remaining in sorting', g.remaining.toLocaleString('en-US')) +
       line('Cut Qty', g.cut.toLocaleString('en-US')) +
       line('Orders', String(g.orders)) +
       '</article>';
