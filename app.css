@@ -535,3 +535,28 @@ html[data-style="flat"] { --gate-ac: #ff5a1e; --gate-ink: #fff; }
   .top { gap: 6px; }
   .langseg button { padding: 4px 7px; }
 }
+
+/* ---------- one order: the cutting follow-up table ---------- */
+.ocard-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ocard-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.ocard-title b { font-size: var(--fs-15); }
+.ocard-title span { font-size: var(--fs-11); color: var(--mut); }
+.ocard[data-open] { cursor: pointer; }
+.fuwrap { overflow-x: auto; border: 1px solid var(--line); border-radius: calc(12px * var(--rk)); }
+table.futab { width: 100%; border-collapse: collapse; font-size: var(--fs-12); }
+table.futab th, table.futab td { padding: 9px 10px; text-align: center; border-bottom: 1px solid var(--rowline); white-space: nowrap; }
+table.futab thead th { font-size: var(--fs-10); letter-spacing: .05em; text-transform: uppercase; color: var(--dim); background: var(--panel2); }
+table.futab .fulab { text-align: left; font-weight: 600; color: var(--tx2); position: sticky; left: 0; background: var(--panel); }
+table.futab thead .fulab { background: var(--panel2); }
+table.futab .futot { font-weight: 700; color: var(--tx); border-left: 1px solid var(--line); }
+table.futab tr.req td, table.futab tr.req th { color: var(--mut); }
+table.futab tr.p5 td, table.futab tr.p5 th { color: var(--ac-text); font-weight: 600; }
+table.futab tr.rem td, table.futab tr.rem th { font-weight: 600; }
+.fudash { color: var(--dim2); font-style: normal; }
+.fuin { width: 62px; padding: 5px 6px; text-align: center; border-radius: calc(8px * var(--rk));
+  border: 1px solid var(--line2); background: var(--soft2); color: var(--tx); font-size: var(--fs-12); }
+.fuin:focus { outline: none; border-color: var(--ac); }
+@media (max-width: 560px) {
+  table.futab th, table.futab td { padding: 7px 8px; }
+  .fuin { width: 52px; }
+}
