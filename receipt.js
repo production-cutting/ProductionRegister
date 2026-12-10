@@ -98,13 +98,13 @@
   function figureRow(label, map, cols) {
     var total = 0;
     var cells = cols.map(function (c) { var v = map[c] || 0; total += v; return '<td>' + num(v) + '</td>'; }).join('');
-    return '<tr><td>' + esc(label) + '</td>' + cells + '<td>' + num(total) + '</td></tr>';
+    return '<tr><td>' + esc(label) + '</td>' + cells + '<td></td><td>' + num(total) + '</td></tr>';
   }
 
   function totalRow(map, cols) {
     var total = 0;
     var cells = cols.map(function (c) { total += map[c] || 0; return '<td></td>'; }).join('');
-    return '<tr><td>Total</td>' + cells + '<td>' + num(total) + '</td></tr>';
+    return '<tr><td>Total</td>' + cells + '<td></td><td>' + num(total) + '</td></tr>';
   }
 
   function layingRows(list, cols) {
@@ -112,7 +112,7 @@
       var map = sizeMap(l.sizes);
       var total = 0;
       var cells = cols.map(function (c) { total += map[c] || 0; return '<td>' + num(map[c]) + '</td>'; }).join('');
-      return '<tr><td>LayIngNo ' + esc(l.no) + '</td>' + cells + '<td>' + num(total) + '</td></tr>';
+      return '<tr><td>LayIngNo ' + esc(l.no) + '</td>' + cells + '<td></td><td>' + num(total) + '</td></tr>';
     }).join('');
   }
 
@@ -123,40 +123,42 @@
     var orderSizes = f.orderSizes || [];
     var cutSizes = f.cutSizes || [];
     var cols = columnsFor(layings, orderSizes, cutSizes);
-    var open = [f.type || '', num(r.qty)].filter(Boolean).join('  \u00b7  ');
+
+    /* the sheet's size header ends with an unused column before Total */
+    var head = '<tr><th>Size</th>' + cols.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') +
+      '<th></th><th>Total</th></tr>';
 
     var body =
       '<div class="pr-ems"><b>EMS</b></div>' +
       '<div class="pr-head">' +
-        '<div class="pr-brand"><i>M</i><span>' + esc(NAME) + '</span><em dir="rtl">\u0633\u062c\u0644 \u0627\u0644\u0625\u0646\u062a\u0627\u062c</em></div>' +
+        '<div class="pr-logo"><span class="ph">LOGO</span></div>' +
         '<div class="pr-when">' +
-          '<div><em>Date</em><strong>' + esc(dmy(f.inDate || r.date)) + '</strong></div>' +
+          '<span class="dl">Date</span>' +
+          '<span class="dv">' + esc(dmy(f.inDate || r.date)) + '</span>' +
           '<div class="pr-qr">' + qr('PO:' + (f.po || '') + '|MODEL:' + (f.model || '') + '|COLOR:' + (f.colour || '')) +
             '<u>1/1</u></div>' +
         '</div>' +
       '</div>' +
       '<div class="pr-bar">Production Receipt</div>' +
-      '<div class="pr-open"><span class="lbl">Open Production</span><span class="val">' + esc(open) + '</span></div>' +
-      '<div class="pr-two">' +
-        '<div><em>Sorting Date</em><b>' + esc(dmy(f.outDate || f.inDate || r.date)) + '</b></div>' +
-        '<div><em>Sent To</em><b>Sewing</b></div>' +
-      '</div>' +
+      '<div class="pr-bar plain">Open Production</div>' +
+      '<div class="pr-open"><span></span><span>' + esc(f.batch || '') + '</span><span></span></div>' +
+      '<div class="pr-two"><div>Sorting Date</div><div></div><div>Sent To</div></div>' +
+      '<div class="pr-two values"><div>' + esc(f.outDate ? dmy(f.outDate) : '') + '</div><div></div><div>Sewing</div></div>' +
       '<div class="pr-four">' +
-        '<div><em>Customer</em><b>' + esc(f.customer || '') + '</b></div>' +
-        '<div><em>Model</em><b>' + esc(f.model || '') + '</b></div>' +
-        '<div><em>Color</em><b>' + esc(f.colour || '') + '</b></div>' +
-        '<div><em>PO NO</em><b>' + esc(f.po || '') + '</b></div>' +
+        '<div class="lbl"><div>Customer</div><div>Model</div><div>Color</div><div>PO NO</div></div>' +
+        '<div class="val"><div>' + esc(f.customer || '') + '</div><div>' + esc(f.model || '') + '</div>' +
+          '<div>' + esc(f.colour || '') + '</div><div>' + esc(f.po || '') + '</div></div>' +
       '</div>' +
-      '<div class="pr-bar">Size Breakdown</div>' +
-      '<table class="pr-tb"><thead>' + headRow(cols) + '</thead><tbody>' +
+      '<div class="pr-szbar">Size Breakdown</div>' +
+      '<table class="pr-tb"><thead>' + head + '</thead><tbody>' +
         figureRow('Order Qty +5%', sizeMap(orderSizes), cols) +
         totalRow(sizeMap(orderSizes), cols) +
       '</tbody></table>' +
-      '<table class="pr-tb"><thead>' + headRow(cols) + '</thead><tbody>' +
+      '<table class="pr-tb"><thead>' + head + '</thead><tbody>' +
         figureRow('Cutting Qty', sizeMap(cutSizes), cols) +
         totalRow(sizeMap(cutSizes), cols) +
       '</tbody></table>' +
-      '<table class="pr-tb"><thead>' + headRow(cols) + '</thead><tbody>' +
+      '<table class="pr-tb"><thead>' + head + '</thead><tbody>' +
         layingRows(layings, cols) + '</tbody></table>';
 
     return '<div class="paper">' + body + '</div>';
