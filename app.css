@@ -202,3 +202,59 @@ html[dir="rtl"] .tb .num { text-align: left; }
 }
 
 .szcustom[hidden] { display: none !important; }
+
+/* --------------------------------------------------------------- orders */
+.toolbar { display: flex; flex-direction: column; gap: 10px; }
+.trow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.searchbox { position: relative; flex: 1 1 260px; display: flex; align-items: center; }
+.searchbox svg { position: absolute; inset-inline-start: 10px; width: 15px; height: 15px; color: var(--dim); pointer-events: none; }
+.searchbox input {
+  width: 100%; box-sizing: border-box; padding: 9px 11px 9px 32px; border-radius: calc(9px * var(--rk));
+  border: 1px solid var(--line2); background: var(--soft); color: var(--tx);
+  font: 500 12px Inter, system-ui, sans-serif; outline: 0;
+}
+html[dir="rtl"] .searchbox input { padding: 9px 32px 9px 11px; }
+.searchbox input:focus { border-color: color-mix(in srgb, var(--ac) 70%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ac) 16%, transparent); }
+.tabs button { padding: 5px 12px; }
+.trow.filters select, .trow.filters input {
+  padding: 7px 10px; border-radius: calc(9px * var(--rk)); border: 1px solid var(--line2);
+  background: var(--soft); color: var(--tx2); font: 500 12px Inter, system-ui, sans-serif; outline: 0;
+}
+.trow.filters select:focus, .trow.filters input:focus { border-color: color-mix(in srgb, var(--ac) 60%, transparent); }
+.tsum { margin-inline-start: auto; font-size: var(--fs-11); color: var(--dim); }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.ocard { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 13px 15px; display: flex; flex-direction: column; gap: 9px; }
+.ocard:hover { border-color: var(--line2); }
+.ocard-h { display: flex; align-items: center; gap: 10px; }
+.ocard-h b { font-size: var(--fs-13); font-weight: 650; color: var(--tx); letter-spacing: .01em; }
+.badge { margin-inline-start: auto; font-size: var(--fs-10); padding: 2px 9px; border-radius: 99px; border: 1px solid; letter-spacing: .02em; }
+.badge.st-new { color: var(--ac-text); border-color: color-mix(in srgb, var(--ac) 45%, transparent); background: color-mix(in srgb, var(--ac) 12%, transparent); }
+.badge.st-full { color: var(--ok-tx); border-color: var(--ok-bd); background: var(--ok-bg); }
+.badge.st-partial { color: var(--warn-tx); border-color: var(--warn-bd); background: var(--warn-bg); }
+.ocard-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: var(--fs-11); color: var(--mut); }
+.omodel { color: var(--tx2); font-weight: 600; }
+.odot { display: inline-flex; align-items: center; gap: 5px; }
+.odot i { width: 9px; height: 9px; border-radius: 99px; background: var(--ac); opacity: .8; }
+.oqty { color: var(--tx); font-weight: 600; font-variant-numeric: tabular-nums; }
+.olay { margin-inline-start: auto; color: var(--dim); }
+.ocard-sizes { font-size: var(--fs-11); color: var(--dim); }
+.olaylist { display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--rowline); padding-top: 8px; }
+.olayrow { display: flex; align-items: baseline; gap: 8px; font-size: var(--fs-11); color: var(--tx3); }
+.olayrow em { font-style: normal; color: var(--dim); white-space: nowrap; }
+.olayrow span { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.olayrow b { font-variant-numeric: tabular-nums; color: var(--tx2); }
+
+.kpirow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.kpic em { font-style: normal; display: block; font-size: var(--fs-10); letter-spacing: .13em; text-transform: uppercase; color: var(--mut); }
+.kpic b { display: block; margin-top: 6px; font-size: 22px; font-weight: 700; color: var(--tx); font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) { .kpirow { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cards { grid-template-columns: minmax(0, 1fr); } }
+
+/* layings */
+.laying { border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; margin-bottom: 10px; background: var(--panel); }
+.laying-h { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 10px; }
+.fld-inline { margin-bottom: 0; width: 120px; }
+.laying-h .sztotal { margin-inline-start: auto; }
+.ldel { padding: 8px; color: var(--mut); }
+.ldel:hover { color: var(--neg); border-color: var(--err-bd); }
+.addlaying { width: 100%; justify-content: center; }
