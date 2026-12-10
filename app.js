@@ -898,15 +898,6 @@
         '</div>' +
 
         '<div class="szcard">' +
-          '<div class="szcard-h"><h3>' + esc(t('Layings')) + '</h3>' +
-            '<span class="sztotal"><em>' + esc(t('Quantity')) + '</em><b id="szTotal">0</b></span></div>' +
-          '<div id="layings"></div>' +
-          '<button type="button" class="btn addlaying" id="addLaying">' +
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>' +
-            '<span>' + esc(t('Add laying')) + '</span></button>' +
-        '</div>' +
-
-        '<div class="szcard">' +
           '<div class="szcard-h"><h3>' + esc(t('Order Qty + 5%')) + '</h3></div>' +
           '<div id="orderSizes">' + layingBlock(0, 'order') + '</div>' +
         '</div>' +
@@ -914,6 +905,15 @@
         '<div class="szcard">' +
           '<div class="szcard-h"><h3>' + esc(t('Cutting Qty')) + '</h3></div>' +
           '<div id="cutSizes">' + layingBlock(0, 'cut') + '</div>' +
+        '</div>' +
+
+        '<div class="szcard">' +
+          '<div class="szcard-h"><h3>' + esc(t('Layings')) + '</h3>' +
+            '<span class="sztotal"><em>' + esc(t('Quantity')) + '</em><b id="szTotal">0</b></span></div>' +
+          '<div id="layings"></div>' +
+          '<button type="button" class="btn addlaying" id="addLaying">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>' +
+            '<span>' + esc(t('Add laying')) + '</span></button>' +
         '</div>' +
 
         '<div class="szsave"><button class="btn pri" type="submit" id="saveEntry">' + esc(t('Save order')) + '</button>' +
