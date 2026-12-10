@@ -290,10 +290,8 @@
   document.addEventListener('click', function (ev) {
     var print = ev.target.closest && ev.target.closest('[data-print]');
     if (print) { printNow(print.getAttribute('data-print')); return; }
-    var card = ev.target.closest && ev.target.closest('.ocard[data-id]');
-    if (!card) return;
-    if (ev.target.closest('button[data-del]')) return;
-    open(card.getAttribute('data-id'));
+    /* a card opens the order itself, with everything recorded on it; the
+       receipt opens from the card's own print button or the order page */
   });
 
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') close(); });
