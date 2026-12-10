@@ -49,12 +49,16 @@
       }); });
   }
 
+  /* the card carries the id as a string, the API sends a number: compare as
+     text so a real record is always found */
+  function sameId(a, b) { return String(a) === String(b); }
+
   function findEntry(id) {
     return get('/api/entries?scope=mine').then(function (d) {
-      var hit = (d.entries || []).filter(function (r) { return r.id === id; })[0];
+      var hit = (d.entries || []).filter(function (r) { return sameId(r.id, id); })[0];
       if (hit) return hit;
       return get('/api/entries?scope=all').then(function (d2) {
-        return (d2.entries || []).filter(function (r) { return r.id === id; })[0] || null;
+        return (d2.entries || []).filter(function (r) { return sameId(r.id, id); })[0] || null;
       });
     });
   }
@@ -105,10 +109,19 @@
       '<col style="width:8.1%"><col style="width:9.6%"></colgroup>';
   }
 
-  function figureRow(label, map, cols) {
+  /* per-size figures exactly as recorded; when an older record carries only
+     its total, that total still prints instead of an empty row */
+  function figureRow(label, map, cols, fallbackTotal) {
     var total = 0;
-    var cells = cols.map(function (c) { var v = map[c] || 0; total += v; return '<td>' + num(v) + '</td>'; }).join('');
-    return '<tr><td>' + esc(label) + '</td>' + cells + '<td></td><td>' + num(total) + '</td></tr>';
+    var any = false;
+    var cells = cols.map(function (c) {
+      var v = map[c] || 0;
+      if (v) any = true;
+      total += v;
+      return '<td>' + num(v) + '</td>';
+    }).join('');
+    var shown = any ? total : (Number(fallbackTotal) || 0);
+    return '<tr><td>' + esc(label) + '</td>' + cells + '<td></td><td>' + num(shown) + '</td></tr>';
   }
 
   function totalRow(map, cols) {
@@ -139,10 +152,24 @@
       '</svg>';
   }
 
+  /* records saved before the laying rows existed carry one flat size list with
+     the laying number on each size; group it back into laying rows */
+  function layingsFromFlat(flat) {
+    var byNo = {};
+    var order = [];
+    (flat || []).forEach(function (s) {
+      var no = String(s.laying == null ? '1' : s.laying);
+      if (!byNo[no]) { byNo[no] = { no: no, sizes: [], qty: 0 }; order.push(no); }
+      byNo[no].sizes.push({ size: s.size, qty: Number(s.qty) || 0 });
+      byNo[no].qty += Number(s.qty) || 0;
+    });
+    return order.map(function (no) { return byNo[no]; });
+  }
+
   function receiptPages(r) {
     var f = r.fields || {};
     var layings = (f.layings && f.layings.length) ? f.layings
-      : [{ no: 1, sizes: (f.sizes || []) }];
+      : ((f.sizes && f.sizes.length) ? layingsFromFlat(f.sizes) : [{ no: 1, sizes: [] }]);
     var orderSizes = f.orderSizes || [];
     var cutSizes = f.cutSizes || [];
     var cols = columnsFor(layings, orderSizes, cutSizes);
@@ -177,10 +204,10 @@
       '</div>' +
       '<div class="pr-szbar">Size Breakdown</div>' +
       '<table class="pr-tb">' + colgroup(cols) + '<thead>' + head + '</thead><tbody>' +
-        figureRow('Order Qty +5%', sizeMap(orderSizes), cols) +
+        figureRow('Order Qty +5%', sizeMap(orderSizes), cols, f.orderQty) +
       '</tbody></table>' +
       '<table class="pr-tb">' + colgroup(cols) + '<thead>' + head + '</thead><tbody>' +
-        figureRow('Cutting Qty', sizeMap(cutSizes), cols) +
+        figureRow('Cutting Qty', sizeMap(cutSizes), cols, f.cutQty) +
       '</tbody></table>' +
       '<table class="pr-tb">' + colgroup(cols) + '<thead>' + head + '</thead><tbody>' +
         layingRows(layings, cols) + '</tbody></table>';
