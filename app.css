@@ -68,6 +68,7 @@ html[dir="rtl"] .tb .num { text-align: left; }
 .empty b { font-size: var(--fs-13); color: var(--tx2); font-weight: 600; }
 .empty span { font-size: var(--fs-12); color: var(--mut); max-width: 42ch; }
 
+
 /* --------------------------------------------------------------- form bits */
 .fld { display: block; margin-bottom: 12px; }
 .fld > span {
@@ -599,3 +600,18 @@ table.sptab .fulab { text-align: left; font-weight: 600; color: var(--tx2); posi
 .sccard-h { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; margin-bottom: 6px; }
 .sccard-h b { font-size: var(--fs-14); }
 .scmeta { font-size: var(--fs-11); color: var(--mut); }
+
+/* ---------------------------------------------- label + placeholder legibility
+   The dashboard's muted greys are tuned for its own dense charts; at the small
+   uppercase sizes this site uses for field labels, nav items and placeholders
+   they wash out, worst on the light theme. Every label colour below is derived
+   from the theme's own text colour, so it stays readable in all three themes. */
+html .side .nav a:not(.on) { color: color-mix(in srgb, var(--tx) 88%, var(--bg)); }
+html .side .nav .gl { color: color-mix(in srgb, var(--tx) 70%, var(--bg)); }
+.fld > span { color: color-mix(in srgb, var(--tx) 84%, var(--bg)); font-weight: 600; }
+.fld input::placeholder, .fld textarea::placeholder, input::placeholder, textarea::placeholder {
+  color: color-mix(in srgb, var(--tx) 60%, var(--bg)); opacity: 1;
+}
+.note, .hint, .prof-who > span { color: color-mix(in srgb, var(--tx) 74%, var(--bg)); }
+html[data-theme="light"] { --line2: #cec6b6; --soft: #f8f3e9; }
+
