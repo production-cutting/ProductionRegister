@@ -258,3 +258,7 @@ html[dir="rtl"] .searchbox input { padding: 9px 32px 9px 11px; }
 .ldel { padding: 8px; color: var(--mut); }
 .ldel:hover { color: var(--neg); border-color: var(--err-bd); }
 .addlaying { width: 100%; justify-content: center; }
+
+/* an order card opens its production receipt */
+.ocard { cursor: pointer; }
+.ocard-h .ocard-print { margin-inline-start: auto; padding: 3px 9px; font-size: var(--fs-11); }
