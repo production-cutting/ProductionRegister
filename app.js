@@ -1376,7 +1376,6 @@
     return '<article class="ocard rise" data-id="' + esc(r.id) + '" data-open="' + esc(r.id) + '" role="link" tabindex="0">' +
       '<div class="ocard-h"><b>' + esc(f.po || '—') + '</b>' +
         '<span class="badge st-' + st + '">' + esc(t(label)) + '</span>' +
-        '<button class="btn ocard-print" type="button" data-print="' + esc(r.id) + '">' + esc(t('Print receipt')) + '</button>' +
         '</div>' +
       '<div class="ocard-meta">' +
         (f.customer ? '<span class="ocus">' + esc(f.customer) + '</span>' : '') +
@@ -1665,8 +1664,6 @@
     var cutV = sizes.map(function (s) { return fuNum(cut, s.size); });
     var printV = sizes.map(function (s) { return fuNum(printing, s.size); });
     var sewV = sizes.map(function (s) { return fuNum(sewing, s.size); });
-    /* Remaining is the typed plus five percent minus what was actually cut */
-    var remV = sizes.map(function (s, i) { return p5[i] == null ? null : p5[i] - cutV[i]; });
 
     page.innerHTML =
       '<div class="ocard-head rise">' +
@@ -1701,26 +1698,18 @@
               row('Actually cut', cutV, '', true, 'cut') +
               row('Printing Qty', printV, '', true, 'printing') +
               row('Sewing Qty', sewV, '', true, 'sewing') +
-              row('Remaining', remV, 'rem', false, null, true) +
-            '</tbody></table></div>' +
-            '<div class="fuperc">' +
-              [['Cut', cutV], ['Printed', printV], ['Sewn', sewV]].map(function (pair) {
-                var want = p5.reduce(function (n, v) { return n + (v == null ? 0 : v); }, 0);
-                var got = pair[1].reduce(function (n, v) { return n + (v == null ? 0 : v); }, 0);
-                var pct = want ? Math.round((got / want) * 100) : null;
-                return '<span class="fup"><em>' + esc(t(pair[0])) + '</em><b>' +
-                  (pct == null ? '—' : pct + '%') + '</b></span>';
-              }).join('') +
-            '</div>'
+            '</tbody></table></div>'
           : '<div class="note">' + esc(t('This order has no sizes recorded yet.')) + '</div>') +
         '<span class="hint" id="fuNote"></span>' +
       '</section>' +
 
-      '<section class="card pad rise fut">' +
-        '<div class="phead"><h2>' + esc(t('Spreads')) + '</h2>' +
-          '<span class="sub">' + esc(t('Each spread, its ratio per size, and what is left of the order.')) + '</span></div>' +
-        '<div id="spreadsBody"></div>' +
-      '</section>';
+      (SPREAD_HIDDEN
+        ? ''
+        : '<section class="card pad rise fut">' +
+            '<div class="phead"><h2>' + esc(t('Spreads')) + '</h2>' +
+              '<span class="sub">' + esc(t('Each spread, its ratio per size, and what is left of the order.')) + '</span></div>' +
+            '<div id="spreadsBody"></div>' +
+          '</section>');
     applyI18n(page);
 
     if ($('ordBack')) $('ordBack').addEventListener('click', function () { location.hash = '#orders'; });
