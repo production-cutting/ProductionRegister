@@ -352,3 +352,9 @@ html[dir="rtl"] .searchbox input { padding: 9px 32px 9px 11px; }
 td.cellname, th.cellname { font-weight: 600; white-space: nowrap; }
 .brand-who { min-width: 0; flex: 1 1 auto; }
 .brand-who b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* a laying number the server refused: marked on the number, message under the block header */
+.lno.bad { border-color: #ff6b5e !important; box-shadow: 0 0 0 2px color-mix(in srgb, #ff6b5e 26%, transparent) !important; }
+.lnoerr { display: block; margin: -2px 0 10px; font-size: var(--fs-11); line-height: 1.4;
+  color: #ff8a7e; font-weight: 600; }
+.lnoerr[hidden] { display: none; }
