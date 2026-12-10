@@ -138,12 +138,14 @@
     return '<tr class="tot"><td>Total</td>' + cells + '<td></td><td>' + num(total) + '</td></tr>';
   }
 
+  /* the rows are numbered 1, 2, 3 in the order they were recorded; the number
+     held in the record stays behind the scenes */
   function layingRows(list, cols) {
-    return list.map(function (l) {
+    return list.map(function (l, i) {
       var map = sizeMap(l.sizes);
       var total = 0;
       var cells = cols.map(function (c) { total += map[c] || 0; return '<td>' + num(map[c]) + '</td>'; }).join('');
-      return '<tr class="lay"><td>LayIngNo ' + esc(l.no) + '</td>' + cells + '<td></td><td>' + num(total) + '</td></tr>';
+      return '<tr class="lay"><td>LayIngNo ' + (i + 1) + '</td>' + cells + '<td></td><td>' + num(total) + '</td></tr>';
     }).join('');
   }
 
