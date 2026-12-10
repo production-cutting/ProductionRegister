@@ -89,10 +89,9 @@ table.pr-tb thead { display: table-header-group; }
   .paper { width: 100% !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; }
 }
 
+/* on a phone the sheet keeps its printed proportions and is shown at half
+   size, so what he sees is exactly what prints, not a squeezed variant */
 @media screen and (max-width: 860px) {
-  .paper { width: auto; margin: 12px; padding: 5mm; font-size: 2.7mm; }
-  .pr-head { height: 30mm; }
-  .pr-brand { width: 34mm; height: 5.45mm; }
-  .pr-qr svg, .pr-qr img { width: 15mm; height: 15mm; }
-  .pr-when .dv { font-size: 2.9mm; }
+  #rsPages { zoom: .52; }
+  .paper { margin: 14px; }
 }
