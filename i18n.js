@@ -318,7 +318,7 @@
 
   function restore() {
     var saved = 'ar';
-    try { saved = localStorage.getItem(LANG_KEY) || 'en'; } catch (e) {}
+    try { saved = localStorage.getItem(LANG_KEY) || 'ar'; } catch (e) {}
     setLang(saved);
   }
 
