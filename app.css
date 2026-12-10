@@ -694,3 +694,9 @@ html[data-theme="light"] { --line2: #cec6b6; --soft: #f8f3e9; }
 #gate .gate-alt button:hover { color: #c9f3fb; }
 #gate .gate-brand .logo { width: 30px; height: 30px; border-radius: calc(9px * var(--rk));
   font-size: var(--fs-12); font-weight: 700; letter-spacing: .02em; }
+
+/* the typed model box: the hint under it says whether the name is a model we
+   already have or a new one, so a new name is visibly accepted */
+#modelHint { min-height: 14px; }
+#modelHint.known { color: var(--ok-tx); }
+#modelHint.fresh { color: var(--ac-text); }
