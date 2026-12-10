@@ -1,0 +1,242 @@
+/* Three languages for the Production Register.
+
+   English is the source: the keys are the exact English strings that appear on
+   the page, and anything without a translation stays English, so a missing
+   entry never breaks a screen. The Arabic and Turkish wordings follow the ones
+   already used on the Production Cutting dashboard, so the two sites read the
+   same.
+
+   Markup is translated in place: any text node whose trimmed text is a key is
+   replaced, and so are placeholder, title, aria-label and alt. Put
+   data-i18n-skip on an element to leave everything inside it alone.
+*/
+(function () {
+  'use strict';
+
+  var D = {
+    ar: {
+      /* sign in and sign up */
+      'Sign in': 'تسجيل الدخول',
+      'Create an account': 'إنشاء حساب',
+      'Sign out': 'تسجيل الخروج',
+      'Your code': 'الكود',
+      'Password': 'كلمة المرور',
+      'Confirm password': 'تأكيد كلمة المرور',
+      'Your name': 'الاسم',
+      'Keep me signed in': 'خلّيني مسجل دخول',
+      'New here? Create an account': 'أول مرة؟ اعمل حساب',
+      'Already have an account? Sign in': 'عندك حساب؟ سجّل دخول',
+      'Enter your code and password to open your entries.': 'اكتب الكود وكلمة المرور عشان تفتح قيودك.',
+      'Pick a code and a password. No email needed.': 'اختار كود وكلمة مرور. مش محتاج إيميل.',
+      'Production Register': 'سجل الإنتاج',
+      'Data entry': 'إدخال البيانات',
+      'Access granted': 'تم الدخول',
+      '3 to 7 digits': 'من 3 لـ 7 أرقام',
+      'Language': 'اللغة',
+
+      /* shell */
+      'Data': 'البيانات',
+      'My entries': 'قيودي',
+      'New entry': 'قيد جديد',
+      'Admin': 'الإدارة',
+      'All entries': 'كل القيود',
+      'People': 'المستخدمون',
+      'Account': 'الحساب',
+      'Today': 'اليوم',
+      'Search': 'بحث',
+      'Nothing here yet': 'لسه مفيش حاجة هنا',
+      'Your entries will appear here as you add them.': 'قيودك هتظهر هنا أول ما تضيفها.',
+      'You are signed in.': 'إنت مسجل دخول.',
+      'Your account': 'حسابك',
+
+      /* words the entry tables use */
+      'Loading': 'جاري التحميل',
+      'Person': 'الشخص',
+      'Code': 'الكود',
+      'Name': 'الاسم',
+      'Role': 'الصلاحية',
+      'Entries': 'القيود',
+      'Qty': 'الكمية',
+      'Last entry': 'آخر قيد',
+      'Destination': 'الوجهة',
+      'Model': 'الموديل',
+      'Colour': 'اللون',
+      'Date': 'التاريخ',
+      'Sizes': 'المقاسات',
+      'Laying': 'الفرشة',
+      'Pieces': 'القطع',
+      'Save': 'حفظ',
+      'Delete': 'حذف',
+      'Total': 'الإجمالي',
+
+      /* errors */
+      'Enter your code.': 'اكتب الكود.',
+      'Enter your password.': 'اكتب كلمة المرور.',
+      'Codes are 3 to 7 digits.': 'الكود من 3 لـ 7 أرقام.',
+      'That code is already taken.': 'الكود ده متسجل قبل كده.',
+      'Wrong code or password.': 'الكود أو كلمة المرور غلط.',
+      'Passwords do not match.': 'كلمتين المرور مش زي بعض.',
+      'Password must be at least 6 characters.': 'كلمة المرور 6 حروف على الأقل.',
+      'Enter your name.': 'اكتب اسمك.',
+      'Your session ended. Sign in again.': 'الجلسة خلصت. سجّل دخول تاني.',
+      'Could not reach the server. Try again.': 'مش قادر أوصل للسيرفر. جرّب تاني.',
+      'Something went wrong. Try again.': 'حصل خطأ. جرّب تاني.',
+      'This code is already taken.': 'الكود ده متسجل قبل كده.'
+    },
+
+    tr: {
+      /* sign in and sign up */
+      'Sign in': 'Giriş yap',
+      'Create an account': 'Hesap oluştur',
+      'Sign out': 'Çıkış yap',
+      'Your code': 'Kodunuz',
+      'Password': 'Şifre',
+      'Confirm password': 'Şifreyi doğrula',
+      'Your name': 'Adınız',
+      'Keep me signed in': 'Oturumumu açık tut',
+      'New here? Create an account': 'Yeni misiniz? Hesap oluşturun',
+      'Already have an account? Sign in': 'Hesabınız var mı? Giriş yapın',
+      'Enter your code and password to open your entries.': 'Kayıtlarınızı açmak için kodunuzu ve şifrenizi girin.',
+      'Pick a code and a password. No email needed.': 'Bir kod ve şifre seçin. E-posta gerekmez.',
+      'Production Register': 'Üretim Kaydı',
+      'Data entry': 'Veri girişi',
+      'Access granted': 'Giriş onaylandı',
+      '3 to 7 digits': '3 ile 7 rakam',
+      'Language': 'Dil',
+
+      /* shell */
+      'Data': 'Veriler',
+      'My entries': 'Kayıtlarım',
+      'New entry': 'Yeni kayıt',
+      'Admin': 'Yönetim',
+      'All entries': 'Tüm kayıtlar',
+      'People': 'Kullanıcılar',
+      'Account': 'Hesap',
+      'Today': 'Bugün',
+      'Search': 'Ara',
+      'Nothing here yet': 'Burada henüz bir şey yok',
+      'Your entries will appear here as you add them.': 'Kayıtlarınız ekledikçe burada görünecek.',
+      'You are signed in.': 'Giriş yaptınız.',
+      'Your account': 'Hesabınız',
+
+      /* words the entry tables use */
+      'Loading': 'Yükleniyor',
+      'Person': 'Kişi',
+      'Code': 'Kod',
+      'Name': 'Ad',
+      'Role': 'Rol',
+      'Entries': 'Kayıtlar',
+      'Qty': 'Adet',
+      'Last entry': 'Son kayıt',
+      'Destination': 'Varış noktası',
+      'Model': 'Model',
+      'Colour': 'Renk',
+      'Date': 'Tarih',
+      'Sizes': 'Bedenler',
+      'Laying': 'Serim',
+      'Pieces': 'Parça',
+      'Save': 'Kaydet',
+      'Delete': 'Sil',
+      'Total': 'Toplam',
+
+      /* errors */
+      'Enter your code.': 'Kodunuzu girin.',
+      'Enter your password.': 'Şifrenizi girin.',
+      'Codes are 3 to 7 digits.': 'Kod 3 ile 7 rakam arasında olmalı.',
+      'That code is already taken.': 'Bu kod zaten kullanılıyor.',
+      'Wrong code or password.': 'Kod veya şifre hatalı.',
+      'Passwords do not match.': 'Şifreler eşleşmiyor.',
+      'Password must be at least 6 characters.': 'Şifre en az 6 karakter olmalı.',
+      'Enter your name.': 'Adınızı girin.',
+      'Your session ended. Sign in again.': 'Oturumunuz kapandı. Tekrar giriş yapın.',
+      'Could not reach the server. Try again.': 'Sunucuya ulaşılamadı. Tekrar deneyin.',
+      'Something went wrong. Try again.': 'Bir şeyler ters gitti. Tekrar deneyin.',
+      'This code is already taken.': 'Bu kod zaten kullanılıyor.'
+    }
+  };
+
+  var LANG_KEY = 'pr-lang';
+  var lang = 'en';
+
+  function t(s) {
+    var d = D[lang];
+    if (!d || s == null) return s;
+    var k = String(s);
+    return Object.prototype.hasOwnProperty.call(d, k) ? d[k] : s;
+  }
+
+  function translateText(n) {
+    var raw = n.nodeValue;
+    if (!raw) return;
+    var host = n.parentElement;
+    if (host && host.closest && host.closest('[data-i18n-skip]')) return;
+    var core = raw.trim();
+    if (!core || !/[A-Za-z]/.test(core)) return;
+    if (n.__en === undefined) n.__en = raw;
+    var en = n.__en, enCore = en.trim();
+    var rep = t(enCore);
+    n.nodeValue = rep === enCore ? en : en.replace(enCore, rep);
+  }
+
+  var ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
+
+  function translateAttrs(el) {
+    for (var i = 0; i < ATTRS.length; i++) {
+      var a = ATTRS[i];
+      var v = el.getAttribute && el.getAttribute(a);
+      if (!v || !/[A-Za-z]/.test(v)) continue;
+      var key = '__en_' + a;
+      if (el[key] === undefined) el[key] = v;
+      var base = el[key];
+      var rep = t(base.trim());
+      el.setAttribute(a, rep === base.trim() ? base : rep);
+    }
+  }
+
+  function walk(root, fn) {
+    if (!root) return;
+    if (root.nodeType === 3) return fn(root);
+    if (root.nodeType !== 1 && root.nodeType !== 9) return;
+    if (root.tagName && /^(SCRIPT|STYLE|TEXTAREA)$/.test(root.tagName)) return;
+    if (root.nodeType === 1) translateAttrs(root);
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, null);
+    var node = w.currentNode;
+    while (node) {
+      if (node.nodeType === 3) fn(node);
+      else if (node.nodeType === 1) {
+        if (node.tagName && /^(SCRIPT|STYLE|TEXTAREA)$/.test(node.tagName)) {
+          node = w.nextSibling();
+          continue;
+        }
+        translateAttrs(node);
+      }
+      node = w.nextNode();
+    }
+  }
+
+  function apply(root) {
+    walk(root || document.body, translateText);
+    if (root && root.nodeType === 1 && root !== document.body) {
+      /* an element inserted on its own: its own attributes are not on the walk */
+      translateAttrs(root);
+    }
+  }
+
+  function setLang(l) {
+    lang = l === 'ar' || l === 'tr' ? l : 'en';
+    try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+    var html = document.documentElement;
+    html.lang = lang;
+    html.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    apply(document.body);
+    document.dispatchEvent(new CustomEvent('langchange', { detail: lang }));
+  }
+
+  function restore() {
+    var saved = 'en';
+    try { saved = localStorage.getItem(LANG_KEY) || 'en'; } catch (e) {}
+    setLang(saved);
+  }
+
+  window.I18N = { t: t, apply: apply, setLang: setLang, restore: restore, get lang() { return lang; } };
+})();
