@@ -405,19 +405,6 @@
     return hit ? hit.type : '';
   }
 
-  /* the colour list follows the chosen model, and keeps a colour already picked
-     when that colour belongs to the new model too */
-  function syncColours() {
-    var sel = $('fColour');
-    if (!sel) return;
-    var keep = sel.value;
-    var list = coloursFor($('fModel').value);
-    sel.innerHTML = '<option value="">' + esc(t('Pick a colour')) + '</option>' +
-      list.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('');
-    if (keep && list.indexOf(keep) >= 0) sel.value = keep;
-    applyI18n(sel.parentElement);
-  }
-
   /* ------------------------------------------------------------- tokens */
 
   function readToken() {
@@ -992,7 +979,8 @@
             '<input id="fTypeOther" type="text" placeholder="' + esc(t('Jacket, dress, shirt...')) + '" maxlength="40"></label>' +
         '</div>' +
 
-        fldSelect('fColour', 'Colour', coloursFor(''), 'Pick a colour', '', true) +
+        '<label class="fld"><span>' + esc(t('Colour')) + ' <i class="req">*</i></span>' +
+          '<input id="fColour" type="text" placeholder="' + esc(t('Type the colour')) + '" autocomplete="off" spellcheck="false" maxlength="40"></label>' +
 
         '<div class="phead" style="margin-top:6px"><h2>' + esc(t('More details')) + '</h2></div>' +
         '<div class="fgrid">' +
@@ -1028,14 +1016,12 @@
     applyI18n(page);
 
     addLaying();
-    syncColours();
     syncTotals();
     loadModelNames();
 
-    $('fModel').addEventListener('input', function () { modelHint(); syncColours(); });
+    $('fModel').addEventListener('input', function () { modelHint(); });
     $('fModel').addEventListener('change', function () {
       modelHint();
-      syncColours();
       clearLayingErrors();
       var tp = typeFor(this.value.trim());
       if (tp) pickType(tp);
@@ -1284,7 +1270,7 @@
     var note = $('entryNote');
     var layings = readLayings().filter(function (l) { return l.sizes.length; });
     var model = String($('fModel').value || '').trim();
-    var colour = $('fColour').value;
+    var colour = String($('fColour').value || '').trim();
     var po = $('fPo').value.trim();
     if (!po || !model || !colour) { note.textContent = t('Fill the required fields first.'); return; }
     if (!layings.length) { note.textContent = t('Tap a size to add it'); return; }
