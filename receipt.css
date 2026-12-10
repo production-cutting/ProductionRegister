@@ -79,3 +79,13 @@ table.pr-tb tbody tr.sum td { background: #f4f4f4; font-weight: 700; }
 .paper table.pr-tb th, .paper table.pr-tb td,
 .paper table.pr-tb th *, .paper table.pr-tb td * { color: #000 !important; }
 .paper .pr-tb th { background: #ececec !important; }
+
+/* rows must stay on white paper even where the app paints its own stripes */
+.paper table.pr-tb tbody td { background: #fff !important; }
+.paper table.pr-tb tbody tr.sum td { background: #f2f2f2 !important; }
+.paper table.pr-tb thead th { background: #ececec !important; }
+
+@media print {
+  html, body { width: auto !important; overflow: visible !important; margin: 0 !important; padding: 0 !important; }
+  .paper { width: 100% !important; max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+}
