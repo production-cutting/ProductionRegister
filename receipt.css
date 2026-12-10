@@ -74,3 +74,8 @@ table.pr-tb tbody tr.sum td { background: #f4f4f4; font-weight: 700; }
   table.pr-tb th, table.pr-tb td { font-size: 8.5px; padding: 2px 1px; }
   table.pr-tb td:first-child, table.pr-tb th:first-child { width: 62px; padding-left: 4px; }
 }
+
+/* the app's dark table colours must not follow the paper */
+.paper table.pr-tb th, .paper table.pr-tb td,
+.paper table.pr-tb th *, .paper table.pr-tb td * { color: #000 !important; }
+.paper .pr-tb th { background: #ececec !important; }
