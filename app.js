@@ -557,6 +557,14 @@
       : api('/api/auth/login', { method: 'POST', body: { code: code, password: pass } });
 
     call.then(function (data) {
+      if (data && data.pending) {
+        setBusy(false);
+        setMode('login');
+        gateError(t('Your code is saved. The owner has to approve it before you can sign in.'));
+        if ($('fCode')) $('fCode').value = '';
+        if ($('fPass')) $('fPass').value = '';
+        return;
+      }
       saveToken(data.token, remember);
       granted(data.user);
     }).catch(function (err) {
@@ -2152,17 +2160,22 @@
         '<th>' + esc(t('Last entry')) + '</th><th></th></tr>';
       var html = rows.map(function (p) {
         var self = state.user && Number(state.user.id) === Number(p.id);
-        var badge = p.owner ? t('Owner') : p.admin ? t('Admin') : t('Data entry');
+        var pending = p.approved === false;
+        var badge = pending ? t('Pending') : p.owner ? t('Owner') : p.admin ? t('Admin') : t('Data entry');
         var canRole = state.user && state.user.owner && !p.owner && !self;
         return '<tr>' +
           '<td class="cellname"><span class="whoin">' + avatarHTML(p, 's24') + '<span>' + esc(p.name) + '</span>' +
-            '<em class="rolebadge' + (p.owner ? ' own' : p.admin ? ' adm' : '') + '">' + esc(badge) + '</em></span></td>' +
+            '<em class="rolebadge' + (p.owner ? ' own' : p.admin ? ' adm' : '') + (pending ? ' pend' : '') + '">' + esc(badge) + '</em></span></td>' +
           '<td class="cellname">' + esc(p.code) + '</td>' +
           '<td class="num">' + esc(String(p.entries)) + '</td>' +
           '<td class="num">' + esc(String(p.qty)) + '</td>' +
           '<td class="muted">' + esc(p.last_entry ? formatDate(p.last_entry) : '—') + '</td>' +
           '<td class="rowact">' +
-            (!p.owner
+            (pending
+              ? '<button class="btn okbtn" type="button" data-approve="' + esc(p.id) + '">' + esc(t('Approve')) + '</button>' +
+                '<button class="btn" type="button" data-reject="' + esc(p.id) + '">' + esc(t('Reject')) + '</button>'
+              : '') +
+            (!p.owner && !pending
               ? '<button class="btn permbtn" type="button" data-perm-for="' + esc(p.id) + '" aria-expanded="false">' + esc(t('Permissions')) + '</button>'
               : '') +
             (canRole
@@ -2200,6 +2213,25 @@
       }
 
       body.addEventListener('click', function (ev) {
+        var ab = ev.target.closest('[data-approve]');
+        if (ab) {
+          var aid = ab.getAttribute('data-approve');
+          ab.disabled = true;
+          api('/api/people/' + aid + '/approve', { method: 'POST', body: { approve: true } })
+            .then(function () { toast(t('Approved')); renderPeople(); })
+            .catch(function (err) { toast(err.message, true); ab.disabled = false; });
+          return;
+        }
+        var rb = ev.target.closest('[data-reject]');
+        if (rb) {
+          var rid = rb.getAttribute('data-reject');
+          if (!confirm(t('Reject this signup? The code is freed and nothing they entered is kept.'))) return;
+          rb.disabled = true;
+          api('/api/people/' + rid + '/approve', { method: 'POST', body: { approve: false } })
+            .then(function () { toast(t('Signup rejected')); renderPeople(); })
+            .catch(function (err) { toast(err.message, true); rb.disabled = false; });
+          return;
+        }
         var pb = ev.target.closest('[data-perm-for]');
         if (!pb) return;
         var id = pb.getAttribute('data-perm-for');
