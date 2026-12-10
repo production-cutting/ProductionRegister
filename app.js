@@ -405,14 +405,23 @@
   }
 
   /* one laying: its own number, its own size chips, its own total */
-  function layingBlock(index) {
-    return '<section class="laying rise" data-i="' + index + '">' +
+  /* kind 'order' and 'cut' are the two per-size figures the receipt prints:
+     the same chip-and-quantity entry as a laying, without a laying number. */
+  function layingBlock(index, kind) {
+    var isLaying = kind !== 'order' && kind !== 'cut';
+    var title = kind === 'order' ? t('Order Qty + 5%') : kind === 'cut' ? t('Cutting Qty') : '';
+    return '<section class="laying rise' + (isLaying ? '' : ' sblock') + '"' +
+        (isLaying ? ' data-i="' + index + '"' : ' data-kind="' + kind + '"') + '>' +
       '<div class="laying-h">' +
-        '<label class="fld fld-inline"><span>' + esc(t('Laying No')) + '</span>' +
-          '<input class="lno" type="text" inputmode="numeric" placeholder="' + esc(String(index + 1)) + '"></label>' +
+        (isLaying
+          ? '<label class="fld fld-inline"><span>' + esc(t('Laying No')) + '</span>' +
+            '<input class="lno" type="text" inputmode="numeric" placeholder="' + esc(String(index + 1)) + '"></label>'
+          : '<h4 class="sbtitle">' + esc(title) + '</h4>') +
         '<span class="sztotal"><em>' + esc(t('Quantity')) + '</em><b class="ltot">0</b></span>' +
-        '<button type="button" class="btn ldel" title="' + esc(t('Remove')) + '" aria-label="' + esc(t('Remove')) + '">' +
-          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>' +
+        (isLaying
+          ? '<button type="button" class="btn ldel" title="' + esc(t('Remove')) + '" aria-label="' + esc(t('Remove')) + '">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>'
+          : '') +
       '</div>' +
       '<div class="szgroup"><span class="szgl">' + esc(t('Adults')) + '</span>' +
         '<div class="chips">' + SIZE_ADULTS.map(chip).join('') + '</div></div>' +
@@ -458,7 +467,6 @@
         '<div class="phead" style="margin-top:6px"><h2>' + esc(t('More details')) + '</h2></div>' +
         '<div class="fgrid">' +
           fldInput('fBatch', 'BATCH', 'text', '') +
-          fldInput('fOrder', 'Order Qty + 5%', 'number', '', 'min="0" step="1" inputmode="numeric"') +
           fldInput('fIn', 'Sorting In Date', 'date', today) +
           fldInput('fOut', 'Sorting Out Date', 'date', '') +
           fldInput('fRibana', 'Ribana', 'text', '') +
@@ -472,6 +480,18 @@
           '<button type="button" class="btn addlaying" id="addLaying">' +
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>' +
             '<span>' + esc(t('Add laying')) + '</span></button>' +
+        '</div>' +
+
+        '<div class="szcard">' +
+          '<div class="szcard-h"><h3>' + esc(t('Order Qty + 5%')) + '</h3>' +
+            '<span class="sztotal"><em>' + esc(t('Quantity')) + '</em><b id="orderTotal">0</b></span></div>' +
+          '<div id="orderSizes">' + layingBlock(0, 'order') + '</div>' +
+        '</div>' +
+
+        '<div class="szcard">' +
+          '<div class="szcard-h"><h3>' + esc(t('Cutting Qty')) + '</h3>' +
+            '<span class="sztotal"><em>' + esc(t('Quantity')) + '</em><b id="cutTotal">0</b></span></div>' +
+          '<div id="cutSizes">' + layingBlock(0, 'cut') + '</div>' +
         '</div>' +
 
         '<div class="szsave"><button class="btn pri" type="submit" id="saveEntry">' + esc(t('Save order')) + '</button>' +
@@ -495,6 +515,12 @@
     $('addLaying').addEventListener('click', function () { addLaying(); });
     $('layings').addEventListener('click', onLayingClick);
     $('layings').addEventListener('input', syncTotals);
+    ['orderSizes', 'cutSizes'].forEach(function (id) {
+      var box = $(id);
+      if (!box) return;
+      box.addEventListener('click', onLayingClick);
+      box.addEventListener('input', syncTotals);
+    });
     $('entryForm').addEventListener('submit', saveEntry);
   }
 
@@ -593,7 +619,7 @@
 
   function readLayings() {
     var out = [];
-    document.querySelectorAll('.laying').forEach(function (block, i) {
+    document.querySelectorAll('.laying[data-i]').forEach(function (block, i) {
       var l = readLaying(block);
       if (!l.no) l.no = String(i + 1);
       out.push(l);
@@ -601,9 +627,25 @@
     return out;
   }
 
+  /* the per-size figures for Order Qty +5% and Cutting Qty, as typed */
+  function readSizeBlock(kind) {
+    var block = document.querySelector('.laying[data-kind="' + kind + '"]');
+    if (!block) return [];
+    var sizes = [];
+    block.querySelectorAll('.szpick').forEach(function (row) {
+      var qty = Number(row.querySelector('.szqty').value) || 0;
+      if (qty > 0) sizes.push({ size: row.getAttribute('data-size'), qty: qty });
+    });
+    return sizes;
+  }
+
+  function blockTotal(kind) {
+    return readSizeBlock(kind).reduce(function (n, s) { return n + s.qty; }, 0);
+  }
+
   function syncTotals() {
     var order = 0;
-    document.querySelectorAll('.laying').forEach(function (block) {
+    document.querySelectorAll('.laying[data-i]').forEach(function (block) {
       var l = readLaying(block);
       var el = block.querySelector('.ltot');
       if (el) el.textContent = l.qty.toLocaleString('en-US');
@@ -611,6 +653,13 @@
     });
     var total = $('szTotal');
     if (total) total.textContent = order.toLocaleString('en-US');
+
+    ['order', 'cut'].forEach(function (kind) {
+      var block = document.querySelector('.laying[data-kind="' + kind + '"]');
+      if (!block) return;
+      var el = block.querySelector('.ltot');
+      if (el) el.textContent = blockTotal(kind).toLocaleString('en-US');
+    });
   }
 
   function saveEntry(ev) {
@@ -636,8 +685,10 @@
       type: pickedType(),
       inDate: $('fIn').value,
       outDate: $('fOut').value,
-      orderQty: Number($('fOrder').value) || 0,
-      cutQty: 0,
+      orderQty: blockTotal('order'),
+      cutQty: blockTotal('cut'),
+      orderSizes: readSizeBlock('order'),
+      cutSizes: readSizeBlock('cut'),
       ribana: $('fRibana').value.trim(),
       suprem: $('fSuprem').value.trim(),
       layings: layings,
