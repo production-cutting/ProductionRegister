@@ -72,7 +72,6 @@ table.pr-tb tr.lay td { height: 9.5mm; }
 table.pr-tb td:first-child, table.pr-tb th:first-child { font-weight: 600; }
 table.pr-tb tr.tot td { height: 7.2mm; }
 table.pr-tb td:last-child, table.pr-tb th:last-child { font-weight: 700; }
-table.pr-tb tbody tr { page-break-inside: avoid; break-inside: avoid; }
 table.pr-tb thead { display: table-header-group; }
 
 /* print */
