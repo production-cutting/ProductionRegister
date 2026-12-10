@@ -32,8 +32,8 @@
 .pr-when .dl { text-align: right; font-size: 2.6mm; }
 .pr-when .drow { flex: 1; display: flex; align-items: center; justify-content: space-between; }
 .pr-when .dv { font-size: 3.1mm; }
-.pr-qr { text-align: center; align-self: flex-end; }
-.pr-qr svg, .pr-qr img { width: 16mm; height: 16mm; display: block; }
+.pr-qr { text-align: center; align-self: flex-end; margin-bottom: .8mm; }
+.pr-qr svg, .pr-qr img { width: 15mm; height: 15mm; display: block; }
 .pr-qr u { display: block; text-decoration: none; font-size: 2.1mm; margin-top: .5mm; line-height: 1; }
 
 /* 3. bars */
