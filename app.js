@@ -1404,6 +1404,13 @@
     applyI18n(page);
     markTheme();
 
+    page.querySelectorAll('details.acc').forEach(function (d) {
+      d.addEventListener('toggle', function () {
+        if (!d.open) return;
+        page.querySelectorAll('details.acc').forEach(function (o) { if (o !== d) o.open = false; });
+      });
+    });
+
     var grid = $('themeGrid');
     if (grid) {
       grid.addEventListener('click', function (ev) {
