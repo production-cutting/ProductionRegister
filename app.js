@@ -483,14 +483,12 @@
         '</div>' +
 
         '<div class="szcard">' +
-          '<div class="szcard-h"><h3>' + esc(t('Order Qty + 5%')) + '</h3>' +
-            '<span class="sztotal"><em>' + esc(t('Quantity')) + '</em><b id="orderTotal">0</b></span></div>' +
+          '<div class="szcard-h"><h3>' + esc(t('Order Qty + 5%')) + '</h3></div>' +
           '<div id="orderSizes">' + layingBlock(0, 'order') + '</div>' +
         '</div>' +
 
         '<div class="szcard">' +
-          '<div class="szcard-h"><h3>' + esc(t('Cutting Qty')) + '</h3>' +
-            '<span class="sztotal"><em>' + esc(t('Quantity')) + '</em><b id="cutTotal">0</b></span></div>' +
+          '<div class="szcard-h"><h3>' + esc(t('Cutting Qty')) + '</h3></div>' +
           '<div id="cutSizes">' + layingBlock(0, 'cut') + '</div>' +
         '</div>' +
 
