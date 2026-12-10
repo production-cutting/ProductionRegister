@@ -72,7 +72,8 @@ table.pr-tb thead { display: table-header-group; }
 /* ----------------------------------------------------------------- print */
 @media print {
   @page { size: A4; margin: 9mm; }
-  html, body { width: 100% !important; overflow: visible !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
+  html, body { width: 100% !important; height: auto !important; max-height: none !important; overflow: visible !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
+  #receiptSheet, #rsPages { position: static !important; height: auto !important; max-height: none !important; overflow: visible !important; }
   body > *:not(#receiptSheet) { display: none !important; }
   #receiptSheet { position: static; display: block !important; width: 100% !important; background: none; overflow: visible; backdrop-filter: none; }
   .rs-bar { display: none !important; }
