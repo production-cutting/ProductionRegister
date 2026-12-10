@@ -272,7 +272,7 @@ html[dir="rtl"] .searchbox input { padding: 9px 32px 9px 11px; }
 .mrow { display: flex; align-items: baseline; gap: 10px; padding: 3px 0; }
 .mrow em { font-style: normal; font-size: var(--fs-11); color: var(--mut); flex: 1; }
 .mrow b { font-size: var(--fs-12); font-weight: 600; color: var(--tx); font-variant-numeric: tabular-nums; }
-.mrow b.hl { color: var(--acc, #ff7a33); }
+.mrow b.hl { color: #ff7a33; }
 
 @media (max-width: 700px) {
   .mtbwrap { display: none; }
