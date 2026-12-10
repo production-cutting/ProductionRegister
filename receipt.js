@@ -21,6 +21,14 @@
   /* the paper prints the size plainly, without the age line the form shows */
   function plain(size) { return String(size || '').replace(/\s+\d+\s*-\s*\d+$/, ''); }
 
+  /* the sheet's own address, so a scanned QR lands on this site wherever it is
+     served from */
+  function publicLink(token) {
+    if (!token) return '';
+    try { return location.protocol + '//' + location.host + location.pathname.replace(/[^/]*$/, '') + 'order.html?t=' + token; }
+    catch (e) { return ''; }
+  }
+
   var FIRST_PAGE_LAYINGS = 12;
   var NEXT_PAGE_LAYINGS = 26;
 
@@ -186,7 +194,7 @@
           '<div class="pr-datebar">Date</div>' +
           '<div class="pr-datebody">' +
             '<span class="dv">' + esc(dmy(f.inDate || r.date)) + '</span>' +
-            '<div class="pr-qr">' + qr('PO:' + (f.po || '') + '|MODEL:' + (f.model || '') + '|COLOR:' + (f.colour || '')) +
+            '<div class="pr-qr">' + qr(publicLink(r.public_token) || ('PO:' + (f.po || ''))) +
               '<u>1/1</u></div>' +
           '</div>' +
         '</div>' +
