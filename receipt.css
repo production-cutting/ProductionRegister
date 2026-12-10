@@ -78,6 +78,8 @@ table.pr-tb thead { display: table-header-group; }
 /* print */
 @media print {
   @page { size: A4; margin: 9mm; }
+  /* the app runs dark; the page canvas must print white or the margins come out black */
+  :root, html, body { color-scheme: light !important; }
   html, body { width: auto !important; height: auto !important; max-height: none !important; overflow: visible !important;
     margin: 0 !important; padding: 0 !important; background: #fff !important; }
   body > *:not(#receiptSheet) { display: none !important; }
