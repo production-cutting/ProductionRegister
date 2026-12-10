@@ -677,3 +677,15 @@ html[data-theme="light"] { --line2: #cec6b6; --soft: #f8f3e9; }
 #gate .gate-field input, #gate .gate-field select { border-radius: calc(10px * var(--rk)); }
 #gate .gate-btn { border-radius: calc(10px * var(--rk)); }
 #gate .term-win { border-radius: calc(12px * var(--rk)); }
+
+/* the sign-in backdrop is the old dashboard's: plain dark, the card's own glow
+   doing the work, with no starfield and no orbit ring behind it */
+#gate #gateSpace, #gate .hud-ring { display: none !important; }
+#gate { background: #09090b !important; }
+/* the old card's order: the footer line sits under the button, links under it */
+#gate .gate-foot { margin: 12px 0 0; }
+#gate .gate-alt { margin: 9px 0 0; }
+#gate .gate-alt button { font-size: var(--fs-11); color: #7fa9b8; }
+#gate .gate-alt button:hover { color: #c9f3fb; }
+#gate .gate-brand .logo { width: 30px; height: 30px; border-radius: calc(9px * var(--rk));
+  font-size: var(--fs-12); font-weight: 700; letter-spacing: .02em; }
