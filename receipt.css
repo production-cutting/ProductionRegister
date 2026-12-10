@@ -20,12 +20,12 @@
 .pb + .pb { border-top: 0; }
 
 /* ------------------------------------------------------------- 1. EMS band */
-.pr-ems { border: 1px solid #000; text-align: center; padding: 2px 0; }
+.pr-ems { border: 1px solid #000; text-align: center; padding: 4px 0; }
 .pr-ems b { font-size: 12px; font-weight: 700; letter-spacing: .34em; }
 
 /* -------------------------------------------------- 2. brand + date + qr */
 .pr-head { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #000; border-top: 0; }
-.pr-brand { border-right: 1px solid #000; padding: 14px 16px; display: flex; align-items: center; gap: 9px; }
+.pr-brand { border-right: 1px solid #000; padding: 20px 16px; display: flex; align-items: center; gap: 9px; }
 .pr-brand i { display: block; width: 22px; height: 22px; background: #000; color: #fff; font-style: normal;
   font-weight: 700; font-size: 13px; text-align: center; line-height: 22px; }
 .pr-brand span { font-size: 15px; font-weight: 700; letter-spacing: .1em; }
@@ -38,7 +38,7 @@
 .pr-qr u { display: block; text-decoration: none; font-size: 6.5px; letter-spacing: .04em; margin-top: 1px; }
 
 /* --------------------------------------------------------- 3. title bars */
-.pr-bar { border: 1px solid #000; border-top: 0; text-align: center; padding: 3px 0;
+.pr-bar { border: 1px solid #000; border-top: 0; text-align: center; padding: 5px 0;
   font-size: 9px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; background: #f2f2f2; }
 
 /* ------------------------------------------------- 4. open production row */
@@ -54,7 +54,7 @@
 .pr-two b { display: block; font-size: 10px; font-weight: 600; }
 
 .pr-four { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid #000; border-top: 0; }
-.pr-four > div { padding: 3px 6px; min-height: 22px; }
+.pr-four > div { padding: 5px 6px; min-height: 26px; }
 .pr-four > div + div { border-left: 1px solid #000; }
 .pr-four em { display: block; font-style: normal; font-size: 8px; letter-spacing: .04em; }
 .pr-four b { display: block; font-size: 10px; font-weight: 600; }
@@ -62,7 +62,7 @@
 /* ---------------------------------------------------------------- tables */
 .pr-lay { display: block; }
 table.pr-tb { width: 100%; border-collapse: collapse; table-layout: fixed; border: 1px solid #000; border-top: 0; }
-table.pr-tb th, table.pr-tb td { border: 1px solid #000; padding: 3px 2px; text-align: center; font-size: 9.5px; color: #000; }
+table.pr-tb th, table.pr-tb td { border: 1px solid #000; padding: 4px 2px; text-align: center; font-size: 10px; color: #000; }
 table.pr-tb th { font-weight: 700; font-size: 9px; background: #fff; }
 table.pr-tb th:first-child, table.pr-tb td:first-child { text-align: left; padding-left: 5px; width: 62px; font-weight: 600; }
 table.pr-tb th:last-child, table.pr-tb td:last-child { font-weight: 700; }
