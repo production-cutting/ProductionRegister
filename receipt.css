@@ -1,87 +1,95 @@
 /* Production receipt, built to the printed sheet the factory uses.
-   Measurements are in mm so the paper comes out the same size on any printer. */
+   Sizes are in mm so the paper prints the same on any printer. */
 
 #receiptSheet { position: fixed; inset: 0; z-index: 90; display: none; overflow: auto; background: rgba(6, 6, 8, .82); backdrop-filter: blur(6px); }
 #receiptSheet.on { display: block; }
 
 .rs-bar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 10px;
   padding: 12px 16px; background: rgba(12, 12, 15, .92); border-bottom: 1px solid rgba(255, 255, 255, .09); }
-.rs-bar b { color: #fff; font-size: 13px; font-weight: 600; letter-spacing: .01em; }
+.rs-bar b { color: #fff; font-size: 13px; font-weight: 600; }
 .rs-bar .spacer { flex: 1; }
 
-.paper { box-sizing: border-box; width: 210mm; min-height: 297mm; margin: 22px auto 26px; background: #fff; color: #000;
+.paper { box-sizing: border-box; width: 210mm; margin: 22px auto 26px; background: #fff; color: #000;
   padding: 9mm; box-shadow: 0 24px 70px rgba(0, 0, 0, .55); direction: ltr; text-align: left;
-  font-family: Inter, Arial, Helvetica, sans-serif; font-size: 3.1mm; line-height: 1.15; }
+  font-family: Inter, Arial, Helvetica, sans-serif; font-size: 3mm; line-height: 1.12; }
 .paper * { box-sizing: border-box; }
 
+/* keep the app's dark table styling out of the paper */
+.paper table, .paper thead, .paper tbody, .paper tr, .paper th, .paper td {
+  background: #fff !important; color: #000 !important; border-color: #000 !important; }
+.paper th { text-transform: none !important; letter-spacing: 0 !important; }
+
 /* 1. EMS band */
-.pr-ems { border: 1px solid #000; height: 8mm; display: flex; align-items: center; justify-content: center; }
-.pr-ems b { font-size: 5mm; font-weight: 700; letter-spacing: .12em; line-height: 1; }
+.pr-ems { border: 1px solid #000; height: 8.4mm; display: flex; align-items: center; justify-content: center; }
+.pr-ems b { font-size: 4.6mm; font-weight: 700; letter-spacing: .1em; line-height: 1; }
 
 /* 2. logo cell + date cell */
 .pr-head { display: grid; grid-template-columns: 58% 42%; border: 1px solid #000; border-top: 0; height: 33mm; }
 .pr-logo { border-right: 1px solid #000; display: flex; align-items: center; justify-content: center; padding: 2mm; }
-.pr-logo .ph { width: 62mm; height: 12mm; border: 1px dashed #9a9a9a; display: flex; align-items: center;
-  justify-content: center; font-size: 2.6mm; letter-spacing: .22em; color: #9a9a9a; }
-.pr-when { position: relative; padding: 1.6mm 2mm; }
-.pr-when .dl { position: absolute; top: 1.6mm; right: 2mm; font-size: 2.7mm; }
-.pr-when .dv { position: absolute; left: 2mm; bottom: 6mm; font-size: 3.1mm; }
-.pr-qr { position: absolute; right: 2mm; bottom: 1.4mm; text-align: center; }
-.pr-qr svg, .pr-qr img { width: 21mm; height: 21mm; display: block; }
-.pr-qr u { display: block; text-decoration: none; font-size: 2.2mm; margin-top: .4mm; }
+.pr-logo .ph { width: 60mm; height: 13mm; border: 1px dashed #a8a8a8; display: flex; align-items: center;
+  justify-content: center; font-size: 2.6mm; letter-spacing: .3em; color: #a8a8a8; }
+.pr-when { display: flex; flex-direction: column; padding: 1.4mm 1.8mm 1.2mm; }
+.pr-when .dl { text-align: right; font-size: 2.6mm; }
+.pr-when .drow { flex: 1; display: flex; align-items: center; justify-content: space-between; }
+.pr-when .dv { font-size: 3.1mm; }
+.pr-qr { text-align: center; align-self: flex-end; }
+.pr-qr svg, .pr-qr img { width: 19mm; height: 19mm; display: block; }
+.pr-qr u { display: block; text-decoration: none; font-size: 2mm; margin-top: .3mm; }
 
 /* 3. bars */
-.pr-bar { border: 1px solid #000; border-top: 0; height: 6mm; display: flex; align-items: center; justify-content: center;
-  font-size: 3mm; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
-.pr-bar.plain { background: #fff; }
+.pr-bar { border: 1px solid #000; border-top: 0; height: 6.2mm; display: flex; align-items: center; justify-content: center;
+  font-size: 2.9mm; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
 
 /* 4. open production: label band, then three columns holding the batch */
-.pr-open { border: 1px solid #000; border-top: 0; display: grid; grid-template-columns: 1fr 1fr 1fr; height: 7mm; }
-.pr-open span { display: flex; align-items: center; justify-content: center; font-size: 3.1mm; font-weight: 600; }
+.pr-open { border: 1px solid #000; border-top: 0; display: grid; grid-template-columns: 1fr 1fr 1fr; height: 7.3mm; }
+.pr-open span { display: flex; align-items: center; justify-content: center; font-size: 3mm; font-weight: 600; }
 .pr-open span + span { border-left: 1px solid #000; }
 
 /* 5. sorting date / sent to */
 .pr-two { border: 1px solid #000; border-top: 0; display: grid; grid-template-columns: 1fr 1fr 1fr; }
-.pr-two div { height: 7mm; display: flex; align-items: center; justify-content: center; font-size: 2.9mm; }
+.pr-two div { display: flex; align-items: center; justify-content: center; font-size: 2.8mm; }
 .pr-two div + div { border-left: 1px solid #000; }
-.pr-two.values div { font-weight: 600; font-size: 3.1mm; }
+.pr-two.labels div { height: 9.5mm; }
+.pr-two.values div { height: 7mm; font-weight: 600; font-size: 3mm; }
 
 /* 6. customer / model / color / po */
-.pr-four { border: 1px solid #000; margin-top: 6mm; }
+.pr-four { border: 1px solid #000; margin-top: 7mm; }
 .pr-four .lbl, .pr-four .val { display: grid; grid-template-columns: repeat(4, 1fr); }
-.pr-four .lbl div { height: 7mm; display: flex; align-items: center; justify-content: center; font-size: 2.8mm; }
-.pr-four .val div { height: 7mm; display: flex; align-items: center; justify-content: center; font-size: 3.1mm; font-weight: 600; }
+.pr-four .lbl div { height: 9.6mm; display: flex; align-items: center; justify-content: center; font-size: 2.7mm; }
+.pr-four .val div { height: 9.6mm; display: flex; align-items: center; justify-content: center; font-size: 3mm; font-weight: 600; }
 .pr-four .lbl { border-bottom: 1px solid #000; }
 .pr-four div + div { border-left: 1px solid #000; }
 
 /* 7. size tables */
-.pr-szbar { border: 1px solid #000; border-top: 0; height: 9mm; display: flex; align-items: center; justify-content: center;
-  font-size: 3.1mm; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
-table.pr-tb { width: 100%; border-collapse: collapse; table-layout: fixed; border: 1px solid #000; margin-top: 6mm; }
+.pr-szbar { border: 1px solid #000; border-top: 0; height: 7.3mm; display: flex; align-items: center; justify-content: center;
+  font-size: 2.9mm; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+table.pr-tb { width: 100%; border-collapse: collapse; table-layout: fixed; border: 1px solid #000; margin-top: 7mm; }
 .pr-szbar + table.pr-tb { margin-top: 0; }
-table.pr-tb th, table.pr-tb td { border: 1px solid #000; text-align: center; font-size: 3mm; color: #000; padding: 0 1mm; }
-table.pr-tb th { height: 7mm; font-weight: 600; font-size: 2.9mm; }
-table.pr-tb td { height: 9mm; }
-table.pr-tb td:first-child, table.pr-tb th:first-child { text-align: center; font-weight: 600; }
+table.pr-tb th, table.pr-tb td { border: 1px solid #000; text-align: center; font-size: 2.8mm; color: #000; padding: 0 .6mm; }
+table.pr-tb th { height: 6.8mm; font-weight: 700; font-size: 2.7mm; }
+table.pr-tb td { height: 7.3mm; }
+table.pr-tb tr.lay td { height: 10.2mm; }
+table.pr-tb td:first-child, table.pr-tb th:first-child { font-weight: 700; }
 table.pr-tb td:last-child, table.pr-tb th:last-child { font-weight: 700; }
-table.pr-tb tbody tr { page-break-inside: avoid; }
+table.pr-tb tbody tr { page-break-inside: avoid; break-inside: avoid; }
 table.pr-tb thead { display: table-header-group; }
 
 /* print */
 @media print {
   @page { size: A4; margin: 9mm; }
-  html, body { width: 100% !important; height: auto !important; max-height: none !important; overflow: visible !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
-  #receiptSheet, #rsPages { position: static !important; height: auto !important; max-height: none !important; overflow: visible !important; }
-  body * { display: none !important; }
-  #receiptSheet, #receiptSheet * { display: revert !important; }
-  #receiptSheet { display: block !important; width: 100% !important; background: none; }
-  .rs-bar { display: none !important; }
-  .paper { width: 100% !important; max-width: 100% !important; min-height: 0; margin: 0 !important; padding: 0 !important; box-shadow: none; }
+  html, body { width: auto !important; height: auto !important; max-height: none !important; overflow: visible !important;
+    margin: 0 !important; padding: 0 !important; background: #fff !important; }
+  body > *:not(#receiptSheet) { display: none !important; }
+  #receiptSheet { position: static !important; display: block !important; inset: auto !important;
+    overflow: visible !important; background: none !important; backdrop-filter: none !important; }
+  #receiptSheet .rs-bar { display: none !important; }
+  .paper { width: 100% !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; }
 }
 
 @media screen and (max-width: 860px) {
-  .paper { width: auto; min-height: 0; margin: 12px; padding: 6mm; font-size: 2.8mm; }
+  .paper { width: auto; margin: 12px; padding: 5mm; font-size: 2.7mm; }
   .pr-head { height: 26mm; }
-  .pr-logo .ph { width: 44mm; height: 10mm; }
-  .pr-qr svg, .pr-qr img { width: 17mm; height: 17mm; }
+  .pr-logo .ph { width: 40mm; height: 11mm; }
+  .pr-qr svg, .pr-qr img { width: 15mm; height: 15mm; }
+  .pr-when .dv { font-size: 2.9mm; }
 }
