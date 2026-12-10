@@ -29,6 +29,8 @@
     mode: 'login',
     view: 'mine',
     entries: null,
+    photos: {},
+    claimRequired: false,
     busy: false
   };
 
@@ -111,7 +113,12 @@
     no_session: 'Your session ended. Sign in again.',
     bad_date: 'Pick a date.',
     bad_qty: 'That quantity does not look right.',
-    not_yours: 'That entry belongs to someone else.'
+    not_yours: 'That entry belongs to someone else.',
+    not_image: 'That file is not a picture we can use.',
+    photo_big: 'That picture is too big. Pick one under 8 MB.',
+    bad_current: 'That is not your current password.',
+    no_user: 'That account is gone.',
+    not_admin: 'Only the admin can do that.'
   };
 
   function words(code, fallback) {
@@ -170,6 +177,8 @@
     $('gateAlt').textContent = reg ? 'Already have an account? Sign in' : 'New here? Create an account';
     $('nameWrap').hidden = !reg;
     $('pass2Wrap').hidden = !reg;
+    var claim = $('claimWrap');
+    if (claim) claim.hidden = !(reg && state.claimRequired);
     $('rememberWrap').hidden = reg;
     $('fPass').setAttribute('autocomplete', reg ? 'new-password' : 'current-password');
     gateError('');
@@ -202,8 +211,9 @@
     gateError('');
     setBusy(true);
 
+    var adminCode = ($('fClaim') && !$('claimWrap').hidden) ? ($('fClaim').value || '').trim() : '';
     var call = reg
-      ? api('/api/auth/register', { method: 'POST', body: { code: code, name: name, password: pass } })
+      ? api('/api/auth/register', { method: 'POST', body: { code: code, name: name, password: pass, adminCode: adminCode } })
       : api('/api/auth/login', { method: 'POST', body: { code: code, password: pass } });
 
     call.then(function (data) {
@@ -237,6 +247,7 @@
   function enterApp(user) {
     state.user = user;
     state.entries = null;
+    state.photos = {};
     $('hudGranted').classList.remove('on');
     $('fPass').value = '';
     $('fPass2').value = '';
@@ -244,12 +255,16 @@
     document.body.classList.remove('drawer');
     $('whoName').textContent = user.name || '';
     $('whoName').setAttribute('data-i18n-skip', '');
-    $('whoRole').textContent = user.admin ? 'Admin' : 'Data entry';
+    $('whoRole').textContent = user.owner ? 'Owner' : user.admin ? 'Admin' : 'Data entry';
     $('whoRole').setAttribute('data-i18n-skip', '');
     $('navAll').hidden = !user.admin;
     $('navPeople').hidden = !user.admin;
     $('adminGl').hidden = !user.admin;
-    setView((location.hash || '#home').slice(1));
+    paintSideAvatar();
+    /* someone whose password was reset by the admin lands on their profile with
+       the notice in front of them */
+    if (user.must_change) setView('profile');
+    else setView((location.hash || '#home').slice(1));
     applyI18n(document.body);
   }
 
@@ -272,7 +287,41 @@
 
   /* ---------------------------------------------------------------- views */
 
-  var TITLES = { home: 'Home', orders: 'Orders', models: 'Models', mine: 'My entries', entry: 'Add order', all: 'All entries', people: 'People' };
+  var TITLES = { home: 'Home', orders: 'Orders', models: 'Models', mine: 'My entries', entry: 'Add order', all: 'All entries', people: 'People', profile: 'Profile' };
+
+  /* ------------------------------------------------------------- avatars */
+
+  /* A person's tile: their picture when they have set one, their initials in
+     the same tile the site monogram uses when they have not. */
+  function initialsOf(name) {
+    var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return '?';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+  }
+
+  function avatarHTML(person, cls) {
+    var who = person || {};
+    var c = 'av' + (cls ? ' ' + cls : '');
+    if (who.photo) return '<span class="' + c + '"><img alt="" src="' + esc(who.photo) + '"></span>';
+    return '<span class="' + c + '" aria-hidden="true">' + esc(initialsOf(who.name)) + '</span>';
+  }
+
+  function personOf(userId, name) {
+    if (state.user && Number(state.user.id) === Number(userId)) return state.user;
+    var p = state.photos[String(userId)];
+    if (p) return p;
+    return name ? { name: name, photo: null } : null;
+  }
+
+  function avatarFor(userId, name, cls) {
+    return avatarHTML(personOf(userId, name), cls);
+  }
+
+  function paintSideAvatar() {
+    var slot = $('whoAv');
+    if (slot && state.user) slot.innerHTML = avatarHTML(state.user, 's34');
+  }
 
   function setView(view) {
     if (!TITLES[view]) view = 'home';
@@ -291,6 +340,7 @@
     else if (view === 'mine') renderMine();
     else if (view === 'all') renderAll();
     else if (view === 'people') renderPeople();
+    else if (view === 'profile') renderProfile();
   }
 
   function emptyCard(title, sub) {
@@ -325,7 +375,8 @@
     var body = rows.map(function (r) {
       var f = r.fields || {};
       return '<tr>' +
-        (showWho ? '<td class="who">' + esc(r.user_name || '') + '</td>' : '') +
+        (showWho ? '<td class="who"><span class="whoin">' + avatarFor(r.user_id, r.user_name, 's20') +
+          '<span>' + esc(r.user_name || '') + '</span></span></td>' : '') +
         '<td>' + esc(formatDate(f.inDate || r.date)) + '</td>' +
         '<td class="who">' + esc(f.model || '') + '</td>' +
         '<td>' + esc(f.colour || '') + '</td>' +
@@ -761,6 +812,9 @@
         '<span class="oqty">' + esc((Number(r.qty) || 0).toLocaleString('en-US')) + '</span>' +
         '<span class="odate">' + esc(formatDate(f.inDate || r.date)) + '</span>' +
         (layings.length ? '<span class="olay">' + layings.length + ' × ' + esc(t('Layings')) + '</span>' : '') +
+        (state.user && state.user.admin && r.user_name
+          ? '<span class="owho">' + avatarFor(r.user_id, r.user_name, 's20') + '<span>' + esc(r.user_name) + '</span></span>'
+          : '') +
       '</div>' +
       (layings.length
         ? '<div class="olaylist">' + layings.map(function (l) {
@@ -809,7 +863,12 @@
     var page = $('page');
     page.innerHTML = '<div id="ordersBody"><div class="note" style="padding:18px 0">' + esc(t('Loading')) + '</div></div>';
     var scope = state.user && state.user.admin ? 'all' : 'mine';
-    api('/api/entries?scope=' + scope).then(function (data) {
+    var people = (state.user && state.user.admin && !Object.keys(state.photos).length)
+      ? api('/api/people').then(function (d) {
+          (d.people || []).forEach(function (p) { state.photos[String(p.id)] = p; });
+        }).catch(function () {})
+      : Promise.resolve();
+    people.then(function () { return api('/api/entries?scope=' + scope); }).then(function (data) {
       state.entries = data.entries || [];
       drawOrders();
     }).catch(function (err) {
@@ -1048,25 +1107,242 @@
       var body = $('peopleBody');
       var rows = data.people || [];
       if (!body) return;
-      var head = '<tr><th>' + esc(t('Code')) + '</th><th>' + esc(t('Name')) + '</th><th>' + esc(t('Role')) +
-        '</th><th class="num">' + esc(t('Entries')) + '</th><th class="num">' + esc(t('Quantity')) +
-        '</th><th>' + esc(t('Last entry')) + '</th></tr>';
+      rows.forEach(function (p) { state.photos[String(p.id)] = p; });
+      var head = '<tr><th>' + esc(t('Name')) + '</th><th>' + esc(t('Code')) + '</th>' +
+        '<th class="num">' + esc(t('Entries')) + '</th><th class="num">' + esc(t('Quantity')) + '</th>' +
+        '<th>' + esc(t('Last entry')) + '</th><th></th></tr>';
       var html = rows.map(function (p) {
+        var self = state.user && Number(state.user.id) === Number(p.id);
+        var badge = p.owner ? t('Owner') : p.admin ? t('Admin') : t('Data entry');
+        var canRole = state.user && state.user.owner && !p.owner && !self;
         return '<tr>' +
+          '<td class="who"><span class="whoin">' + avatarHTML(p, 's24') + '<span>' + esc(p.name) + '</span>' +
+            '<em class="rolebadge' + (p.owner ? ' own' : p.admin ? ' adm' : '') + '">' + esc(badge) + '</em></span></td>' +
           '<td class="who">' + esc(p.code) + '</td>' +
-          '<td>' + esc(p.name) + '</td>' +
-          '<td>' + esc(p.admin ? t('Admin') : t('Data entry')) + '</td>' +
           '<td class="num">' + esc(String(p.entries)) + '</td>' +
           '<td class="num">' + esc(String(p.qty)) + '</td>' +
           '<td class="muted">' + esc(p.last_entry ? formatDate(p.last_entry) : '—') + '</td>' +
+          '<td class="rowact">' +
+            (canRole
+              ? '<select class="rolesel" data-role-for="' + esc(p.id) + '" aria-label="' + esc(t('Role')) + '">' +
+                  '<option value="user"' + (p.admin ? '' : ' selected') + '>' + esc(t('Data entry')) + '</option>' +
+                  '<option value="admin"' + (p.admin ? ' selected' : '') + '>' + esc(t('Admin')) + '</option>' +
+                '</select>'
+              : '') +
+            (self
+              ? '<span class="muted">' + esc(t('You')) + '</span>'
+              : (!p.owner && (state.user.owner || !p.admin))
+                ? '<button class="btn" type="button" data-reset="' + esc(p.id) + '">' + esc(t('Reset password')) + '</button>'
+                : '<span class="muted">' + esc(p.owner ? t('Owner') : t('Admin')) + '</span>') +
+          '</td>' +
           '</tr>';
       }).join('');
       body.innerHTML = '<div class="tbwrap"><table class="tb"><thead>' + head + '</thead><tbody>' + html + '</tbody></table></div>';
       applyI18n(body);
+      body.addEventListener('change', function (ev) {
+        var sel = ev.target.closest('[data-role-for]');
+        if (!sel) return;
+        var id = sel.getAttribute('data-role-for');
+        sel.disabled = true;
+        api('/api/people/' + id + '/role', { method: 'POST', body: { role: sel.value } })
+          .then(function () { toast(t('Role saved')); renderPeople(); })
+          .catch(function (err) { toast(err.message, true); sel.disabled = false; renderPeople(); });
+      });
+      body.addEventListener('click', function (ev) {
+        var b = ev.target.closest('[data-reset]');
+        if (!b) return;
+        var id = b.getAttribute('data-reset');
+        var who = rows.filter(function (p) { return String(p.id) === String(id); })[0];
+        if (who) openReset(who);
+      });
     }).catch(function (err) {
       var body = $('peopleBody');
       if (body) body.innerHTML = '<div class="gate-err">' + esc(err.message) + '</div>';
     });
+  }
+
+  /* ------------------------------------------------------------- profile */
+
+  var MAX_UPLOAD = 8 * 1024 * 1024;
+  var PHOTO_PX = 320;
+
+  /* The browser does the work before anything leaves the phone: it reads the
+     file, refuses anything that is not an image, takes the biggest square out
+     of the middle so faces are not stretched, shrinks it to 320px and sends
+     that. The server checks the bytes again. */
+  function cropSquare(file) {
+    return new Promise(function (resolve, reject) {
+      if (!file) return reject(new Error(t('Pick a picture first.')));
+      if (!/^image\//.test(file.type || '')) return reject(new Error(t('That file is not a picture we can use.')));
+      if (file.size > MAX_UPLOAD) return reject(new Error(t('That picture is too big. Pick one under 8 MB.')));
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var side = Math.min(img.naturalWidth, img.naturalHeight);
+          var sx = (img.naturalWidth - side) / 2;
+          var sy = (img.naturalHeight - side) / 2;
+          var cv = document.createElement('canvas');
+          cv.width = PHOTO_PX;
+          cv.height = PHOTO_PX;
+          cv.getContext('2d').drawImage(img, sx, sy, side, side, 0, 0, PHOTO_PX, PHOTO_PX);
+          URL.revokeObjectURL(url);
+          resolve(cv.toDataURL('image/jpeg', 0.82));
+        } catch (e) {
+          URL.revokeObjectURL(url);
+          reject(new Error(t('That file is not a picture we can use.')));
+        }
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        reject(new Error(t('That file is not a picture we can use.')));
+      };
+      img.src = url;
+    });
+  }
+
+  function savePhoto(photo) {
+    return api('/api/me/photo', { method: 'POST', body: { photo: photo } }).then(function (data) {
+      state.user = data.user;
+      paintSideAvatar();
+      if (state.view === 'profile') renderProfile();
+      toast(photo ? t('Photo saved') : t('Photo removed'));
+    }).catch(function (err) {
+      toast(err.message, true);
+    });
+  }
+
+  function renderProfile() {
+    var u = state.user || {};
+    var page = $('page');
+    page.innerHTML =
+      '<section class="card pad rise">' +
+        '<div class="phead"><h2>' + esc(t('Your profile')) + '</h2></div>' +
+        (u.must_change
+          ? '<div class="pnote" id="mustChange">' + esc(t('The admin set a new password for you. Set your own below.')) + '</div>'
+          : '') +
+        '<div class="prof-head">' +
+          '<div id="profAv">' + avatarHTML(u, 'xl') + '</div>' +
+          '<div class="prof-who">' +
+            '<b>' + esc(u.name || '') + '</b>' +
+            '<span>' + esc(t('Code')) + ' ' + esc(u.code || '') + ' · ' +
+              esc(u.owner ? t('Owner') : u.admin ? t('Admin') : t('Data entry')) + '</span>' +
+            '<div class="prof-actions">' +
+              '<button class="btn pri" id="phPick" type="button">' + esc(t(u.photo ? 'Change photo' : 'Add a photo')) + '</button>' +
+              (u.photo ? '<button class="btn" id="phClear" type="button">' + esc(t('Remove photo')) + '</button>' : '') +
+              '<input type="file" id="phFile" accept="image/*" hidden>' +
+            '</div>' +
+            '<span class="hint">' + esc(t('Square crop, taken from the middle of the picture.')) + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="prof-sep"></div>' +
+        '<h3 class="prof-h">' + esc(t('Change password')) + '</h3>' +
+        '<div class="prof-form">' +
+          '<label class="fld"><span>' + esc(t('Current password')) + '</span>' +
+            '<input id="pwCur" type="password" autocomplete="current-password"></label>' +
+          '<label class="fld"><span>' + esc(t('New password')) + '</span>' +
+            '<input id="pwNew" type="password" autocomplete="new-password"></label>' +
+          '<label class="fld"><span>' + esc(t('Repeat the new password')) + '</span>' +
+            '<input id="pwNew2" type="password" autocomplete="new-password"></label>' +
+          '<div class="prof-actions"><button class="btn pri" id="pwSave" type="button">' + esc(t('Save password')) + '</button></div>' +
+        '</div>' +
+      '</section>';
+    applyI18n(page);
+
+    var pick = $('phPick');
+    var file = $('phFile');
+    if (pick && file) {
+      pick.addEventListener('click', function () { file.click(); });
+      file.addEventListener('change', function () {
+        var f = file.files && file.files[0];
+        if (!f) return;
+        pick.disabled = true;
+        cropSquare(f).then(savePhoto).catch(function (err) {
+          toast(err.message, true);
+        }).then(function () { pick.disabled = false; file.value = ''; });
+      });
+    }
+    var clear = $('phClear');
+    if (clear) clear.addEventListener('click', function () { clear.disabled = true; savePhoto(null); });
+
+    var save = $('pwSave');
+    if (save) save.addEventListener('click', function () {
+      var cur = $('pwCur').value || '';
+      var a = $('pwNew').value || '';
+      var b = $('pwNew2').value || '';
+      if (!cur) return toast(t('Enter your current password.'), true);
+      if (a.length < 6) return toast(t('Password must be at least 6 characters.'), true);
+      if (a !== b) return toast(t('Passwords do not match.'), true);
+      save.disabled = true;
+      api('/api/me/password', { method: 'POST', body: { current: cur, next: a } }).then(function () {
+        state.user.must_change = false;
+        toast(t('Password saved'));
+        renderProfile();
+      }).catch(function (err) {
+        toast(err.message, true);
+        save.disabled = false;
+      });
+    });
+  }
+
+  /* -------------------------------------------------- admin: reset a password */
+
+  function openReset(p) {
+    var dlg = document.createElement('div');
+    dlg.className = 'dlg';
+    dlg.innerHTML =
+      '<div class="dlg-card">' +
+        '<div class="dlg-h"><b>' + esc(t('Reset password')) + '</b>' +
+          '<button class="dlg-x" type="button" aria-label="' + esc(t('Close')) + '">×</button></div>' +
+        '<p class="dlg-p">' + esc(t('A new password for')) + ' <b>' + esc(p.name) + '</b> (' + esc(p.code) + ').</p>' +
+        '<label class="fld"><span>' + esc(t('New password')) + '</span>' +
+          '<input id="rsPw" type="text" autocomplete="off" placeholder="' + esc(t('Leave it empty to generate one')) + '"></label>' +
+        '<div class="dlg-out" id="rsOut" hidden></div>' +
+        '<div class="dlg-actions">' +
+          '<button class="btn" id="rsClose" type="button">' + esc(t('Close')) + '</button>' +
+          '<button class="btn pri" id="rsGo" type="button">' + esc(t('Reset password')) + '</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(dlg);
+    applyI18n(dlg);
+    var close = function () { if (dlg.parentNode) dlg.parentNode.removeChild(dlg); };
+    dlg.querySelector('.dlg-x').addEventListener('click', close);
+    dlg.querySelector('#rsClose').addEventListener('click', close);
+    dlg.addEventListener('click', function (ev) { if (ev.target === dlg) close(); });
+
+    var go = dlg.querySelector('#rsGo');
+    go.addEventListener('click', function () {
+      var typed = (dlg.querySelector('#rsPw').value || '').trim();
+      go.disabled = true;
+      api('/api/people/' + p.id + '/password', { method: 'POST', body: typed ? { password: typed } : {} })
+        .then(function (data) {
+          var out = dlg.querySelector('#rsOut');
+          var pw = data.password || typed;
+          out.hidden = false;
+          out.innerHTML = '<span>' + esc(t('Sign in with this, then set your own:')) + '</span>' +
+            '<div class="pwline"><code>' + esc(pw) + '</code>' +
+            '<button class="btn" id="rsCopy" type="button">' + esc(t('Copy')) + '</button></div>';
+          var copy = dlg.querySelector('#rsCopy');
+          copy.addEventListener('click', function () {
+            var txt = pw;
+            if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { copy.textContent = t('Copied'); });
+            else copy.textContent = txt;
+          });
+          dlg.querySelector('#rsPw').value = '';
+          go.textContent = t('Done');
+          go.disabled = false;
+          go.onclick = close;
+          p.must_change = true;
+          toast(t('Password reset'));
+          if (state.view === 'people') renderPeople();
+        })
+        .catch(function (err) {
+          toast(err.message, true);
+          go.disabled = false;
+        });
+    });
+    var inp = dlg.querySelector('#rsPw');
+    if (inp) inp.focus();
   }
 
   function deleteEntry(id) {
@@ -1274,6 +1550,13 @@
     setMode('login');
     if (window.I18N) window.I18N.restore();
     syncLangButtons();
+
+    /* the gate asks the server whether the one admin slot still has to be
+       claimed with a code before it shows that field */
+    api('/api/site').then(function (data) {
+      state.claimRequired = !!(data && data.claim_required);
+      if (state.claimRequired && state.mode === 'register') setMode('register');
+    }).catch(function () {});
 
     state.token = readToken();
     if (!state.token) return;
