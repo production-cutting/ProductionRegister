@@ -1,4 +1,5 @@
-/* Production receipt: a white paper sheet laid over the dark app. */
+/* Production receipt: a white paper sheet laid over the dark app, built to
+   match the printed production receipt the factory already uses. */
 
 #receiptSheet { position: fixed; inset: 0; z-index: 90; display: none; overflow: auto; background: rgba(6, 6, 8, .82); backdrop-filter: blur(6px); }
 #receiptSheet.on { display: block; }
@@ -8,86 +9,79 @@
 .rs-bar b { color: #fff; font-size: 13px; font-weight: 600; letter-spacing: .01em; }
 .rs-bar .spacer { flex: 1; }
 
-.paper { box-sizing: border-box; width: 210mm; min-height: 297mm; margin: 22px auto 60px; background: #fff; color: #000;
-  padding: 10mm; box-shadow: 0 24px 70px rgba(0, 0, 0, .55); direction: ltr; text-align: left;
-  font-family: Inter, Arial, Helvetica, sans-serif; font-size: 10.5px; line-height: 1.25; }
+.paper { box-sizing: border-box; width: 210mm; min-height: 297mm; margin: 22px auto 26px; background: #fff; color: #000;
+  padding: 9mm; box-shadow: 0 24px 70px rgba(0, 0, 0, .55); direction: ltr; text-align: left;
+  font-family: Inter, Arial, Helvetica, sans-serif; font-size: 10px; line-height: 1.2; }
+.paper + .paper { margin-top: 14px; }
 
-/* ---------------------------------------------------------------- header */
-.pr-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; border: 1.4px solid #000; }
-.pr-brand { padding: 6px 8px; display: flex; flex-direction: column; justify-content: center; gap: 2px; border-right: 1.4px solid #000; }
-.pr-brand i { display: block; width: 26px; height: 26px; border-radius: 5px; background: #000;
-  color: #fff; font-style: normal; font-weight: 700; font-size: 15px; text-align: center; line-height: 26px; letter-spacing: -.02em; }
-.pr-brand em { font-style: normal; font-size: 9px; font-weight: 600; }
-.pr-brand span { font-size: 8px; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; }
-.pr-ems { display: flex; align-items: center; justify-content: center; padding: 6px 26px; }
-.pr-ems b { font-size: 30px; font-weight: 700; letter-spacing: .22em; }
-.pr-date { border-left: 1.4px solid #000; padding: 5px 7px; display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; }
-.pr-date em { font-style: normal; font-size: 7.5px; letter-spacing: .12em; text-transform: uppercase; color: #333; display: block; }
-.pr-date strong { display: block; font-size: 11px; font-weight: 600; }
-.pr-qr { width: 44px; height: 44px; }
-.pr-qr img, .pr-qr svg { width: 44px; height: 44px; display: block; }
+/* every rule on the sheet is a thin black border, like the original */
+.paper table, .paper div { box-sizing: border-box; }
+.pb { border: 1px solid #000; }
+.pb + .pb { border-top: 0; }
 
-.pr-title { border: 1.4px solid #000; border-top: 0; padding: 5px 0; text-align: center;
-  font-size: 13px; font-weight: 700; letter-spacing: .26em; text-transform: uppercase; }
+/* ------------------------------------------------------------- 1. EMS band */
+.pr-ems { border: 1px solid #000; text-align: center; padding: 2px 0; }
+.pr-ems b { font-size: 12px; font-weight: 700; letter-spacing: .34em; }
 
-/* ----------------------------------------------------------------- strip */
-.pr-strip { display: grid; grid-template-columns: repeat(3, 1fr); border: 1.4px solid #000; border-top: 0; }
-.pr-strip div { padding: 5px 8px; display: flex; gap: 6px; align-items: baseline; }
-.pr-strip div + div { border-left: 1.4px solid #000; }
-.pr-strip em { font-style: normal; font-size: 8px; letter-spacing: .1em; text-transform: uppercase; color: #333; }
-.pr-strip b { font-size: 10.5px; font-weight: 600; }
+/* -------------------------------------------------- 2. brand + date + qr */
+.pr-head { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #000; border-top: 0; }
+.pr-brand { border-right: 1px solid #000; padding: 14px 16px; display: flex; align-items: center; gap: 9px; }
+.pr-brand i { display: block; width: 22px; height: 22px; background: #000; color: #fff; font-style: normal;
+  font-weight: 700; font-size: 13px; text-align: center; line-height: 22px; }
+.pr-brand span { font-size: 15px; font-weight: 700; letter-spacing: .1em; }
+.pr-brand em { font-style: normal; font-size: 10px; font-weight: 600; margin-inline-start: 4px; }
+.pr-when { padding: 4px 7px 5px; display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; }
+.pr-when em { font-style: normal; font-size: 8px; letter-spacing: .06em; color: #000; }
+.pr-when strong { display: block; font-size: 11px; font-weight: 600; }
+.pr-when .pr-qr { grid-row: 1 / span 2; grid-column: 2; text-align: center; }
+.pr-qr svg, .pr-qr img { width: 42px; height: 42px; display: block; }
+.pr-qr u { display: block; text-decoration: none; font-size: 6.5px; letter-spacing: .04em; margin-top: 1px; }
 
-/* ------------------------------------------------------------------ band */
-.pr-band { display: grid; grid-template-columns: repeat(4, 1fr); border: 1.4px solid #000; border-top: 0; }
-.pr-band div { padding: 5px 8px; }
-.pr-band div + div { border-left: 1.4px solid #000; }
-.pr-band em { display: block; font-style: normal; font-size: 8px; letter-spacing: .1em; text-transform: uppercase; color: #333; }
-.pr-band b { display: block; font-size: 11px; font-weight: 600; min-height: 13px; }
+/* --------------------------------------------------------- 3. title bars */
+.pr-bar { border: 1px solid #000; border-top: 0; text-align: center; padding: 3px 0;
+  font-size: 9px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; background: #f2f2f2; }
 
-/* ----------------------------------------------------------------- table */
-.pr-cap { margin: 7px 0 3px; font-size: 9px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
-table.pr-tb { width: 100%; border-collapse: collapse; table-layout: fixed; }
-table.pr-tb th, table.pr-tb td { border: 1px solid #000; padding: 3px 2px; text-align: center; font-size: 9.5px; }
-table.pr-tb th { background: #eee; font-weight: 700; font-size: 9px; letter-spacing: .02em; }
-table.pr-tb td:first-child, table.pr-tb th:first-child { text-align: left; padding-left: 6px; width: 84px; font-weight: 600; }
+/* ------------------------------------------------- 4. open production row */
+.pr-open { border: 1px solid #000; border-top: 0; padding: 3px 6px; }
+.pr-open em { display: block; font-style: normal; font-size: 8px; letter-spacing: .06em; text-align: center; }
+.pr-open b { display: block; font-size: 10px; font-weight: 600; padding-top: 1px; }
+
+/* ------------------------------------------------- 5. sorting / sent rows */
+.pr-two { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #000; border-top: 0; }
+.pr-two > div { padding: 2px 6px 3px; }
+.pr-two > div + div { border-left: 1px solid #000; }
+.pr-two em { display: block; font-style: normal; font-size: 8px; letter-spacing: .06em; }
+.pr-two b { display: block; font-size: 10px; font-weight: 600; }
+
+.pr-four { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid #000; border-top: 0; }
+.pr-four > div { padding: 3px 6px; min-height: 22px; }
+.pr-four > div + div { border-left: 1px solid #000; }
+.pr-four em { display: block; font-style: normal; font-size: 8px; letter-spacing: .04em; }
+.pr-four b { display: block; font-size: 10px; font-weight: 600; }
+
+/* ---------------------------------------------------------------- tables */
+table.pr-tb { width: 100%; border-collapse: collapse; table-layout: fixed; border: 1px solid #000; border-top: 0; }
+table.pr-tb th, table.pr-tb td { border: 1px solid #000; padding: 2px 1px; text-align: center; font-size: 8.5px; color: #000; }
+table.pr-tb th { font-weight: 700; font-size: 8px; background: #fff; }
+table.pr-tb th:first-child, table.pr-tb td:first-child { text-align: left; padding-left: 5px; width: 62px; font-weight: 600; }
 table.pr-tb th:last-child, table.pr-tb td:last-child { font-weight: 700; }
-table.pr-tb tr { page-break-inside: avoid; }
+table.pr-tb tbody tr { page-break-inside: avoid; }
 table.pr-tb thead { display: table-header-group; }
-table.pr-tb tbody tr.sum td { background: #f4f4f4; font-weight: 700; }
-
-.pr-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 10px; padding-top: 6px;
-  border-top: 1px solid #000; font-size: 8px; color: #333; }
 
 /* ----------------------------------------------------------------- print */
 @media print {
-  @page { size: A4; margin: 10mm; }
-  html, body { background: #fff !important; }
+  @page { size: A4; margin: 9mm; }
+  html, body { width: 100% !important; overflow: visible !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
   body > *:not(#receiptSheet) { display: none !important; }
-  #receiptSheet { position: static; display: block !important; background: none; overflow: visible; backdrop-filter: none; }
+  #receiptSheet { position: static; display: block !important; width: 100% !important; background: none; overflow: visible; backdrop-filter: none; }
   .rs-bar { display: none !important; }
-  .paper { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
+  .paper { width: 100% !important; max-width: 100% !important; min-height: 0; margin: 0 !important; padding: 0 !important; box-shadow: none; page-break-after: always; }
+  .paper:last-child { page-break-after: auto; }
 }
 
 @media (max-width: 860px) {
-  .paper { width: auto; min-height: 0; margin: 12px; padding: 14px; font-size: 10px; }
-  .pr-ems b { font-size: 22px; letter-spacing: .16em; }
-  .pr-ems { padding: 6px 10px; }
-  table.pr-tb th, table.pr-tb td { font-size: 8.5px; padding: 2px 1px; }
-  table.pr-tb td:first-child, table.pr-tb th:first-child { width: 62px; padding-left: 4px; }
-}
-
-/* the app's dark table colours must not follow the paper */
-.paper table.pr-tb th, .paper table.pr-tb td,
-.paper table.pr-tb th *, .paper table.pr-tb td * { color: #000 !important; }
-.paper .pr-tb th { background: #ececec !important; }
-
-/* rows must stay on white paper even where the app paints its own stripes */
-.paper table.pr-tb tbody td { background: #fff !important; }
-.paper table.pr-tb tbody tr.sum td { background: #f2f2f2 !important; }
-.paper table.pr-tb thead th { background: #ececec !important; }
-
-@media print {
-  html, body { width: 100% !important; overflow: visible !important; margin: 0 !important; padding: 0 !important; }
-  #receiptSheet { width: 100% !important; }
-  .paper { width: 100% !important; max-width: 100% !important; padding: 0 3mm !important; margin: 0 !important; }
+  .paper { width: auto; min-height: 0; margin: 12px; padding: 12px; font-size: 9px; }
+  .pr-brand span { font-size: 12px; }
+  table.pr-tb th, table.pr-tb td { font-size: 7.5px; }
+  table.pr-tb th:first-child, table.pr-tb td:first-child { width: 48px; }
 }
