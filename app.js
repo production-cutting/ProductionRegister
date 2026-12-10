@@ -41,86 +41,331 @@
   function applyI18n(el) { if (window.I18N) window.I18N.apply(el || document.body); }
 
   /* ------------------------------------------------------------ appearance
-     The cutting dashboard's own palettes and looks, offered here as themes.
-     The pick lives on the account, so it follows him to his phone; the copy in
-     localStorage exists only so the right palette paints before the app has
-     asked the server anything, and so the gate opens in the last colour he
-     used. Nothing here is a new design: every value comes from the dashboard's
-     stylesheet, which this site already loads. */
-  var THEMES = [
-    { id: 'dark',  label: 'Dark',      theme: '',      style: '',      sw: ['#09090b', '#16161a', '#ff5a1e'] },
-    { id: 'light', label: 'Light',     theme: 'light', style: '',      sw: ['#f7f4ee', '#fffefb', '#ff5a1e'] },
-    { id: 'grey',  label: 'Dark grey', theme: 'grey',  style: '',      sw: ['#1a1c1f', '#2a2e33', '#ff5a1e'] },
-    { id: 'glass', label: 'Glass',     theme: '',      style: 'glass', sw: ['#09090b', '#1b1b26', '#ff5a1e'] },
-    { id: '3d',    label: '3D depth',  theme: '',      style: '3d',    sw: ['#09090b', '#1e1e26', '#ff5a1e'] },
-    { id: 'flat',  label: 'Flat',      theme: '',      style: 'flat',  sw: ['#09090b', '#101013', '#ff5a1e'] },
-    { id: 'neon',  label: 'Neon HUD',  theme: '',      style: 'neon',  sw: ['#03070c', '#0b1c26', '#22e0ff'] }
+     The cutting dashboard's whole appearance panel, carried over: theme, accent
+     colour, design, colours of his own, corners, spacing, typeface, click sound
+     and language. The pick lives on his account, so it follows him to his
+     phone; the copy in localStorage is only there so the right palette paints
+     before the app has asked the server anything. Every value and every style
+     comes from the dashboard's own stylesheet, which this site already loads. */
+  var AP_KEY = 'pr-appearance';
+  var AP_DEF = { theme: 'dark', accent: '#ff5a1e', corners: 'soft', density: 'cozy', font: 'default',
+    style: 'default', lang: 'en', bgc: '', panelc: '', chartc: '', numc: '', sound: 'on', click: 'tick' };
+  var AP_THEMES = ['dark', 'light', 'grey'];
+  var AP_CORNERS = ['soft', 'sharp', 'round'];
+  var AP_DENSITY = ['cozy', 'compact'];
+  var AP_FONTS = ['default', 'serif', 'mono'];
+  var AP_STYLES = ['default', 'glass', '3d', 'flat', 'neon'];
+  var AP_SOUNDS = ['on', 'off'];
+  var AP_CLICKS = ['tick', 'wood', 'pop', 'switch', 'deep', 'glass'];
+  var AP_LANGS = ['en', 'ar', 'tr'];
+  var AP_SWATCHES = [
+    ['#ff5a1e', 'Orange'], ['#f97316', 'Tangerine'], ['#fb923c', 'Peach'], ['#f59e0b', 'Gold'],
+    ['#eab308', 'Amber'], ['#facc15', 'Lemon'], ['#a3e635', 'Lime'], ['#84cc16', 'Chartreuse'],
+    ['#22c55e', 'Green'], ['#10b981', 'Emerald'], ['#34d399', 'Mint'], ['#14b8a6', 'Teal'],
+    ['#06b6d4', 'Cyan'], ['#0ea5e9', 'Sky'], ['#3b82f6', 'Blue'], ['#2563eb', 'Royal'],
+    ['#6366f1', 'Indigo'], ['#8b5cf6', 'Violet'], ['#a855f7', 'Purple'], ['#d946ef', 'Fuchsia'],
+    ['#ec4899', 'Pink'], ['#f43f5e', 'Rose'], ['#ef4444', 'Red'], ['#dc2626', 'Crimson'],
+    ['#b91c1c', 'Maroon'], ['#78716c', 'Stone'], ['#94a3b8', 'Slate'], ['#64748b', 'Steel'],
+    ['#e2e8f0', 'Chalk'], ['#f5d0a9', 'Sand']
   ];
-  var CORNERS = [{ id: 'soft', label: 'Soft' }, { id: 'square', label: 'Square' }, { id: 'round', label: 'Round' }];
+  var AP = Object.assign({}, AP_DEF);
 
-  function themeOf(id) {
-    for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) return THEMES[i];
-    return THEMES[0];
+  function apHexOK(v) { return /^#[0-9a-f]{6}$/i.test(String(v || '')); }
+  function apMix(hex, amt) {
+    var n = parseInt(hex.slice(1), 16), t = amt > 0 ? 255 : 0, k = Math.abs(amt);
+    var c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(function (v) { return Math.round(v + (t - v) * k); });
+    return '#' + ((1 << 24) + (c[0] << 16) + (c[1] << 8) + c[2]).toString(16).slice(1);
   }
-  function rkOf(corners) { return corners === 'square' ? '0' : corners === 'round' ? '1.7' : '1'; }
 
-  function applyTheme(id, corners) {
-    var th = themeOf(id || 'dark');
-    var c = corners || 'soft';
+  /* paint the pick: the same attributes and custom properties the dashboard sets */
+  function apApply(save) {
     var d = document.documentElement;
-    if (th.theme) d.setAttribute('data-theme', th.theme); else d.removeAttribute('data-theme');
-    if (th.style) d.setAttribute('data-style', th.style); else d.removeAttribute('data-style');
-    d.style.setProperty('--rk', rkOf(c));
-    state.theme = th.id;
-    state.corners = c;
+    if (AP.theme === 'dark') d.removeAttribute('data-theme'); else d.setAttribute('data-theme', AP.theme);
+    if (AP.accent !== AP_DEF.accent) {
+      d.setAttribute('data-accent', AP.accent);
+      d.style.setProperty('--ac', AP.accent);
+      var n = parseInt(AP.accent.slice(1), 16), r = (n >> 16) & 255, g = (n >> 8) & 255, bl = n & 255;
+      var lum = (0.299 * r + 0.587 * g + 0.114 * bl) / 255;
+      d.style.setProperty('--ac-ink', lum > 0.62 ? '#140d06' : '#fff');
+    } else {
+      d.removeAttribute('data-accent');
+      d.style.removeProperty('--ac');
+      d.style.removeProperty('--ac-ink');
+    }
+    if (AP.corners === 'soft') d.removeAttribute('data-corners'); else d.setAttribute('data-corners', AP.corners);
+    d.style.setProperty('--rk', AP.corners === 'sharp' ? '0' : AP.corners === 'round' ? '1.7' : '1');
+    if (AP.density === 'cozy') d.removeAttribute('data-density'); else d.setAttribute('data-density', AP.density);
+    if (AP.font === 'default') d.removeAttribute('data-font'); else d.setAttribute('data-font', AP.font);
+    if (AP.style === 'default') d.removeAttribute('data-style'); else d.setAttribute('data-style', AP.style);
+    /* a colour of his own for the page, the panels, the bars and the figures */
+    if (AP.bgc) {
+      d.style.setProperty('--bg', AP.bgc);
+      d.style.setProperty('--bg-side', apMix(AP.bgc, 0.05));
+      d.style.setProperty('--gutter', apMix(AP.bgc, 0.12));
+    } else {
+      ['--bg', '--bg-side', '--gutter'].forEach(function (k) { d.style.removeProperty(k); });
+    }
+    if (AP.panelc) {
+      d.style.setProperty('--panel', AP.panelc);
+      d.style.setProperty('--panel2', apMix(AP.panelc, 0.06));
+      d.style.setProperty('--panel3', apMix(AP.panelc, 0.11));
+    } else {
+      ['--panel', '--panel2', '--panel3'].forEach(function (k) { d.style.removeProperty(k); });
+    }
+    if (AP.chartc) {
+      d.style.setProperty('--bar', AP.chartc);
+      d.style.setProperty('--barcap', apMix(AP.chartc, 0.22));
+    } else {
+      ['--bar', '--barcap'].forEach(function (k) { d.style.removeProperty(k); });
+    }
+    if (AP.numc) d.style.setProperty('--numc', AP.numc); else d.style.removeProperty('--numc');
+    if (window.I18N && window.I18N.lang !== AP.lang) window.I18N.setLang(AP.lang);
+    apMark();
+    try { localStorage.setItem(AP_KEY, JSON.stringify(AP)); } catch (e) {}
+    if (save) apSave();
+  }
+
+  var apSaveTimer = null, apSaveFailed = false;
+  /* the account keeps it, so the same colours are waiting on the other device */
+  function apSave() {
+    if (!state.user) return;
+    if (apSaveTimer) clearTimeout(apSaveTimer);
+    apSaveTimer = setTimeout(function () {
+      apSaveTimer = null;
+      api('/api/me/theme', { method: 'POST', body: { theme: AP.theme, corners: AP.corners, prefs: AP } })
+        .then(function () { apSaveFailed = false; })
+        .catch(function () {
+          /* the browser still remembers it; only the account copy is behind */
+          if (!apSaveFailed) { apSaveFailed = true; toast(t('Saved on this browser.')); }
+        });
+    }, 400);
+  }
+
+  function apMark() {
+    var d = document;
+    function set(sel, v) {
+      var bs = d.querySelectorAll(sel);
+      for (var i = 0; i < bs.length; i++) {
+        var on = bs[i].getAttribute('data-v') === v || bs[i].getAttribute('data-c') === v;
+        bs[i].classList.toggle('on', on);
+        bs[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+    }
+    var tb = d.querySelectorAll('.themebar button');
+    for (var i = 0; i < tb.length; i++) {
+      var on = tb[i].getAttribute('data-set') === AP.theme;
+      tb[i].classList.toggle('on', on);
+      tb[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    set('#apTheme button', AP.theme);
+    set('#apCorners button', AP.corners);
+    set('#apDensity button', AP.density);
+    set('#apFont button', AP.font);
+    set('#apStyle button', AP.style);
+    set('#apLang button', AP.lang);
+    set('#apSound button', AP.sound);
+    set('#apClickPick button', AP.click);
+    set('#apSwatches button', AP.accent);
+    var c = $('apColor'); if (c) c.value = AP.accent;
+    var base = AP.theme === 'light' ? '#f7f4ee' : (AP.style === 'neon' ? '#03070c' : '#09090b');
+    var panel = AP.theme === 'light' ? '#fffefb' : (AP.style === 'neon' ? '#061018' : '#101013');
+    if ($('apBg')) $('apBg').value = AP.bgc || base;
+    if ($('apPanel')) $('apPanel').value = AP.panelc || panel;
+    if ($('apChart')) $('apChart').value = AP.chartc || (AP.style === 'neon' ? '#123846' : '#2b2b33');
+    if ($('apNum')) $('apNum').value = AP.numc || AP.accent;
+  }
+
+  function apLoad() {
+    var stored = null;
+    try { stored = localStorage.getItem(AP_KEY); } catch (e) {}
+    if (stored) {
+      try {
+        var o = JSON.parse(stored) || {};
+        apMerge(o);
+        return;
+      } catch (e) {}
+    }
+    /* the older keys: a single theme id and a corner name */
     try {
-      localStorage.setItem('pr-theme', th.id);
-      localStorage.setItem('pr-corners', c);
+      var t = localStorage.getItem('pr-theme') || 'dark';
+      var c = localStorage.getItem('pr-corners') || 'soft';
+      var map = { light: 'light', grey: 'grey', glass: 'glass', '3d': '3d', flat: 'flat', neon: 'neon' };
+      if (map[t]) { if (t === 'light' || t === 'grey') AP.theme = t; else AP.style = map[t]; }
+      if (c === 'square') AP.corners = 'sharp'; else if (c === 'round' || c === 'soft') AP.corners = c;
     } catch (e) {}
   }
 
-  /* the pick is his, on his account: the server keeps it, and the screen shows
-     it straight away so he sees the theme before the round trip finishes */
-  function saveTheme(theme, corners) {
-    var before = { theme: state.theme, corners: state.corners };
-    applyTheme(theme, corners);
-    markTheme();
-    api('/api/me/theme', { method: 'POST', body: { theme: theme, corners: corners } }).then(function (data) {
-      if (data && data.user) {
-        state.user = data.user;
-        applyTheme(data.user.theme, data.user.corners);
-        markTheme();
-      }
-      var n = $('thSaved');
-      if (n) {
-        n.textContent = t('Saved to your account.');
-        setTimeout(function () { if (n) n.textContent = ''; }, 2400);
-      }
-    }).catch(function (err) {
-      applyTheme(before.theme, before.corners);
-      markTheme();
-      var n = $('thSaved');
-      if (n) n.textContent = err.message;
+  /* only values the panel can produce are taken from a stored object */
+  function apMerge(o) {
+    if (!o || typeof o !== 'object') return;
+    if (AP_THEMES.indexOf(o.theme) >= 0) AP.theme = o.theme;
+    if (apHexOK(o.accent)) AP.accent = String(o.accent).toLowerCase();
+    if (AP_CORNERS.indexOf(o.corners) >= 0) AP.corners = o.corners;
+    if (AP_DENSITY.indexOf(o.density) >= 0) AP.density = o.density;
+    if (AP_FONTS.indexOf(o.font) >= 0) AP.font = o.font;
+    if (AP_STYLES.indexOf(o.style) >= 0) AP.style = o.style;
+    if (AP_SOUNDS.indexOf(o.sound) >= 0) AP.sound = o.sound;
+    if (AP_CLICKS.indexOf(o.click) >= 0) AP.click = o.click;
+    if (AP_LANGS.indexOf(o.lang) >= 0) AP.lang = o.lang;
+    ['bgc', 'panelc', 'chartc', 'numc'].forEach(function (k) { if (apHexOK(o[k])) AP[k] = String(o[k]).toLowerCase(); });
+  }
+
+  /* who is signed in: the account's own copy wins over this browser's */
+  function apFromUser(u) {
+    if (u && u.prefs) apMerge(u.prefs);
+    else if (u && u.theme) {
+      var legacy = { light: ['theme', 'light'], grey: ['theme', 'grey'], glass: ['style', 'glass'],
+        '3d': ['style', '3d'], flat: ['style', 'flat'], neon: ['style', 'neon'] }[u.theme];
+      if (legacy) { if (legacy[0] === 'theme') AP.theme = legacy[1]; else { AP.theme = 'dark'; AP.style = legacy[1]; } }
+      if (u.corners === 'square') AP.corners = 'sharp'; else if (u.corners === 'round') AP.corners = 'round';
+    }
+    apApply(false);
+  }
+
+  function apOpen(on) {
+    var w = $('apWrap');
+    if (!w) return;
+    w.classList.toggle('on', !!on);
+    document.body.classList.toggle('ap-open', !!on);
+    if (on && $('apClose')) $('apClose').focus();
+  }
+
+  /* the panel's own controls: one handler per group, the same shape the
+     dashboard uses (data-v on a button inside the group) */
+  function apInit() {
+    var box = $('apSwatches');
+    if (box && !box.children.length) {
+      box.innerHTML = AP_SWATCHES.map(function (s) {
+        return '<button type="button" data-c="' + s[0] + '" style="background:' + s[0] + '" title="' + esc(s[1]) +
+          '" aria-label="' + esc(s[1]) + '"></button>';
+      }).join('');
+    }
+    var groups = { apTheme: 'theme', apCorners: 'corners', apDensity: 'density', apFont: 'font',
+      apStyle: 'style', apLang: 'lang', apSound: 'sound', apClickPick: 'click' };
+    Object.keys(groups).forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      el.addEventListener('click', function (ev) {
+        var b = ev.target.closest('button[data-v]');
+        if (!b) return;
+        AP[groups[id]] = b.getAttribute('data-v');
+        if (id === 'apClickPick') playClick(true);
+        apApply(true);
+      });
+    });
+    if (box) box.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button[data-c]');
+      if (!b) return;
+      AP.accent = b.getAttribute('data-c');
+      apApply(true);
+    });
+    if ($('apColor')) $('apColor').addEventListener('input', function () {
+      if (apHexOK(this.value)) { AP.accent = this.value.toLowerCase(); apApply(true); }
+    });
+    var own = { apBg: 'bgc', apPanel: 'panelc', apChart: 'chartc', apNum: 'numc' };
+    Object.keys(own).forEach(function (id) {
+      if (!$(id)) return;
+      $(id).addEventListener('input', function () {
+        if (!apHexOK(this.value)) return;
+        AP[own[id]] = this.value.toLowerCase();
+        apApply(true);
+      });
+    });
+    if ($('apOpen')) $('apOpen').addEventListener('click', function () { apOpen(true); });
+    if ($('apClose')) $('apClose').addEventListener('click', function () { apOpen(false); });
+    if ($('apScrim')) $('apScrim').addEventListener('click', function () { apOpen(false); });
+    if ($('apReset')) $('apReset').addEventListener('click', function () {
+      AP = Object.assign({}, AP_DEF);
+      apApply(true);
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && document.body.classList.contains('ap-open')) apOpen(false);
+    });
+    var tb = document.querySelectorAll('.themebar button');
+    for (var i = 0; i < tb.length; i++) {
+      tb[i].addEventListener('click', function () {
+        AP.theme = this.getAttribute('data-set');
+        apApply(true);
+      });
+    }
+    /* the language he picks in the panel is the language the account keeps */
+    document.addEventListener('langchange', function () {
+      if (!window.I18N) return;
+      if (AP.lang === window.I18N.lang) return;
+      AP.lang = window.I18N.lang;
+      try { localStorage.setItem(AP_KEY, JSON.stringify(AP)); } catch (e) {}
+      apMark();
+      apSave();
+    });
+    apMark();
+  }
+
+  /* ------------------------------------------------------- the click sound
+     six short voices made in the browser, so there is no file to download.
+     It only fires on a real press, and the panel can mute it. */
+  var AC = null;
+  function clickCtx() {
+    try {
+      var C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      if (!AC) AC = new C();
+      if (AC.state === 'suspended') AC.resume();
+      return AC;
+    } catch (e) { return null; }
+  }
+  function clickTone(ac, t, type, f0, f1, peak, dur) {
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.8);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  function clickNoise(ac, t, dur, peak, freq) {
+    var len = Math.max(1, Math.floor(ac.sampleRate * dur));
+    var buf = ac.createBuffer(1, len, ac.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+    var src = ac.createBufferSource(); src.buffer = buf;
+    var bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = 1.6;
+    var g = ac.createGain(); g.gain.value = peak;
+    src.connect(bp); bp.connect(g); g.connect(ac.destination);
+    src.start(t);
+  }
+  var CLICKS = {
+    tick: function (ac, t) { clickTone(ac, t, 'triangle', 760, 430, 0.055, 0.085); },
+    wood: function (ac, t) { clickNoise(ac, t, 0.035, 0.35, 1350); clickTone(ac, t, 'sine', 900, 620, 0.035, 0.05); },
+    pop: function (ac, t) { clickTone(ac, t, 'sine', 420, 980, 0.075, 0.055); },
+    switch: function (ac, t) { clickNoise(ac, t, 0.012, 0.3, 2600); clickNoise(ac, t + 0.05, 0.014, 0.22, 1700); },
+    deep: function (ac, t) { clickTone(ac, t, 'sine', 210, 108, 0.1, 0.13); },
+    glass: function (ac, t) { clickTone(ac, t, 'sine', 1900, 1550, 0.045, 0.1); clickTone(ac, t, 'sine', 2850, 2400, 0.018, 0.07); }
+  };
+  function playClick(preview) {
+    if (AP.sound === 'off' && !preview) return;
+    var ac = clickCtx();
+    if (!ac) return;
+    (CLICKS[AP.click] || CLICKS.tick)(ac, ac.currentTime + 0.001);
+  }
+  function wireClicks() {
+    var CLICKABLE = 'button, a[href], summary, [role="button"], label.ap-custom, .nav a';
+    document.addEventListener('pointerdown', function (ev) {
+      var el = ev.target.closest && ev.target.closest(CLICKABLE);
+      if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
+      if (ev.button && ev.button > 0) return;
+      if (el.closest('#apClickPick')) return;   /* that one previews the sound it picked */
+      playClick();
+    }, { passive: true });
+    document.addEventListener('click', function (ev) {
+      /* keyboard activation reports detail 0; mouse presses are already covered */
+      if (ev.detail !== 0) return;
+      var el = ev.target.closest && ev.target.closest(CLICKABLE);
+      if (el && !el.disabled) playClick();
     });
   }
 
-  function markTheme() {
-    var grid = $('themeGrid');
-    if (grid) {
-      var cards = grid.querySelectorAll('.thcard');
-      for (var i = 0; i < cards.length; i++) {
-        cards[i].classList.toggle('on', cards[i].getAttribute('data-th') === state.theme);
-        cards[i].setAttribute('aria-pressed', cards[i].getAttribute('data-th') === state.theme ? 'true' : 'false');
-      }
-    }
-    var seg = $('cornerSeg');
-    if (seg) {
-      var bs = seg.querySelectorAll('button[data-corner]');
-      for (var j = 0; j < bs.length; j++) {
-        bs[j].classList.toggle('on', bs[j].getAttribute('data-corner') === state.corners);
-      }
-    }
-  }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -332,7 +577,7 @@
 
   function enterApp(user) {
     state.user = user;
-    applyTheme(user.theme, user.corners);
+    apFromUser(user);
     state.entries = null;
     state.photos = {};
     $('hudGranted').classList.remove('on');
@@ -344,9 +589,7 @@
     $('whoName').setAttribute('data-i18n-skip', '');
     $('whoRole').textContent = user.owner ? 'Owner' : user.admin ? 'Admin' : 'Data entry';
     $('whoRole').setAttribute('data-i18n-skip', '');
-    $('navAll').hidden = !user.admin;
-    $('navPeople').hidden = !user.admin;
-    $('adminGl').hidden = !user.admin;
+    setAdminNav(!!user.admin);
     paintSideAvatar();
     /* someone whose password was reset by the admin lands on their profile with
        the notice in front of them */
@@ -405,15 +648,48 @@
     return avatarHTML(personOf(userId, name), cls);
   }
 
-  function paintSideAvatar() {
-    var slot = $('whoAv');
-    if (slot && state.user) slot.innerHTML = avatarHTML(state.user, 's24');
+  /* The Admin section belongs to an admin only. The server refuses the data to
+     everyone else; this keeps the links out of reach on the screen too, both by
+     the hidden attribute and by display, so no stylesheet can bring them back. */
+  function setAdminNav(on) {
+    ['navAll', 'navPeople', 'adminGl', 'uMenuUsers'].forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      el.hidden = !on;
+      el.style.display = on ? '' : 'none';
+      if (!on) el.setAttribute('aria-hidden', 'true');
+      else el.removeAttribute('aria-hidden');
+    });
   }
+
+  function roleLabel(u) { return u.owner ? 'Owner' : u.admin ? 'Admin' : 'Data entry'; }
+
+  /* the account block at the top right: his picture (or the monogram), his
+     name and role, and the menu behind the chevron */
+  function paintAccount() {
+    var u = state.user;
+    if (!u) return;
+    [['whoAv', ''], ['uMenuAv', 's24']].forEach(function (pair) {
+      var el = $(pair[0]);
+      if (!el) return;
+      el.innerHTML = u.photo ? '<img alt="" src="' + esc(u.photo) + '">' : '';
+      if (!u.photo) el.textContent = initialsOf(u.name);
+    });
+    if ($('whoName')) { $('whoName').textContent = u.name || ''; $('whoName').setAttribute('data-i18n-skip', ''); }
+    if ($('whoRole')) { $('whoRole').textContent = roleLabel(u); $('whoRole').setAttribute('data-i18n-skip', ''); }
+    if ($('uMenuName')) { $('uMenuName').textContent = u.name || ''; $('uMenuName').setAttribute('data-i18n-skip', ''); }
+    if ($('uMenuSub')) { $('uMenuSub').textContent = roleLabel(u); $('uMenuSub').setAttribute('data-i18n-skip', ''); }
+  }
+
+  function paintSideAvatar() { paintAccount(); }
 
   function setView(view) {
     if (!TITLES[view]) view = 'home';
     if ((view === 'all' || view === 'people') && !(state.user && state.user.admin)) view = 'mine';
     state.view = view;
+    /* the Add order page is for recording: no second button to the page itself */
+    var nb = $('newBtn');
+    if (nb) nb.hidden = (view === 'entry');
     var links = document.querySelectorAll('#nav a[data-view]');
     for (var i = 0; i < links.length; i++) {
       links[i].classList.toggle('on', links[i].getAttribute('data-view') === view);
@@ -1402,25 +1678,12 @@
       '<details class="card acc" id="accDesign">' +
         '<summary><span>' + esc(t('Design')) + '</span></summary>' +
         '<div class="acc-bd">' +
-        '<p class="note">' + esc(t('The cutting dashboard\'s colours and shapes. Saved to your account, so it follows you to any device.')) + '</p>' +
-        '<div class="themegrid" id="themeGrid">' +
-          THEMES.map(function (th) {
-            return '<button type="button" class="thcard" data-th="' + esc(th.id) + '" aria-pressed="' + (state.theme === th.id ? 'true' : 'false') + '">' +
-              '<span class="thsw" style="--a:' + esc(th.sw[0]) + ';--b:' + esc(th.sw[1]) + ';--c:' + esc(th.sw[2]) + '"><i></i><i></i><i></i></span>' +
-              '<b>' + esc(t(th.label)) + '</b></button>';
-          }).join('') +
-        '</div>' +
-        '<h3 class="prof-h th-corners">' + esc(t('Corners')) + '</h3>' +
-        '<div class="seg thseg" id="cornerSeg">' +
-          CORNERS.map(function (c) {
-            return '<button type="button" data-corner="' + esc(c.id) + '">' + esc(t(c.label)) + '</button>';
-          }).join('') +
-        '</div>' +
-        '<span class="hint" id="thSaved"></span>' +
+        '<p class="note">' + esc(t('The cutting dashboard\'s colours and shapes: theme, accent colour, colours of your own, corners, spacing, typeface, click sound and language. Saved to your account, so it follows you to any device.')) + '</p>' +
+        '<div class="prof-actions"><button class="btn" id="openAp" type="button">' + esc(t('Appearance')) + '</button></div>' +
         '</div>' +
       '</details>';
     applyI18n(page);
-    markTheme();
+    apMark();
 
     page.querySelectorAll('details.acc').forEach(function (d) {
       d.addEventListener('toggle', function () {
@@ -1429,20 +1692,8 @@
       });
     });
 
-    var grid = $('themeGrid');
-    if (grid) {
-      grid.addEventListener('click', function (ev) {
-        var card = ev.target.closest('.thcard');
-        if (card) saveTheme(card.getAttribute('data-th'), state.corners);
-      });
-    }
-    var cornerSeg = $('cornerSeg');
-    if (cornerSeg) {
-      cornerSeg.addEventListener('click', function (ev) {
-        var b = ev.target.closest('button[data-corner]');
-        if (b) saveTheme(state.theme, b.getAttribute('data-corner'));
-      });
-    }
+    var openAp = $('openAp');
+    if (openAp) openAp.addEventListener('click', function () { apOpen(true); });
 
     var pick = $('phPick');
     var file = $('phFile');
@@ -1737,13 +1988,42 @@
     });
   }
 
+  /* the chevron menu: the dashboard's own list, in the same order */
+  function wireAccount() {
+    var who = $('who'), menu = $('uMenu');
+    if (!who || !menu) return;
+    who.addEventListener('click', function (ev) {
+      if (ev.target.closest('#uMenu')) return;
+      menu.classList.toggle('on');
+    });
+    who.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); menu.classList.toggle('on'); }
+    });
+    document.addEventListener('click', function (ev) {
+      if (!ev.target.closest('#who')) menu.classList.remove('on');
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') menu.classList.remove('on');
+    });
+    menu.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button[data-a]');
+      if (!b) return;
+      var a = b.getAttribute('data-a');
+      menu.classList.remove('on');
+      if (a === 'profile') setView('profile');
+      else if (a === 'appearance') apOpen(true);
+      else if (a === 'pass') { setView('profile'); var d = $('accPw'); if (d) d.open = true; }
+      else if (a === 'users') setView('people');
+      /* 'out' is the Sign out button, wired with the rest of the app */
+    });
+  }
+
   function boot() {
-    var savedTheme = 'dark', savedCorners = 'soft';
-    try {
-      savedTheme = localStorage.getItem('pr-theme') || 'dark';
-      savedCorners = localStorage.getItem('pr-corners') || 'soft';
-    } catch (e) {}
-    applyTheme(savedTheme, savedCorners);
+    apLoad();
+    apApply(false);
+    apInit();
+    wireClicks();
+    wireAccount();
     wireLang();
     starfield();
     wire();
