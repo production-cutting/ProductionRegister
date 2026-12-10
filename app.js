@@ -36,6 +36,7 @@
     corners: 'soft',
     busy: false,
     orderId: null,
+    modelNames: null,
     fuEdit: null,
     spreads: {},
     spEdit: null,
@@ -976,7 +977,10 @@
         '<label class="fld"><span>' + esc(t('PO Number')) + ' <i class="req">*</i></span>' +
           '<input id="fPo" type="text" placeholder="PO-2024-001" autocapitalize="characters" spellcheck="false"></label>' +
 
-        fldSelect('fModel', 'Model', models(), 'Pick a model', '', true) +
+        '<label class="fld"><span>' + esc(t('Model')) + ' <i class="req">*</i></span>' +
+          '<input id="fModel" type="text" placeholder="' + esc(t('Type the model')) + '" autocomplete="off" ' +
+            'autocapitalize="words" spellcheck="false" maxlength="60">' +
+          '<span class="hint" id="modelHint"></span></label>' +
 
         '<div class="fld"><span>' + esc(t('Type')) + '</span><div class="typeicons" id="typeIcons">' +
           typeList.map(function (k) {
@@ -1026,11 +1030,14 @@
     addLaying();
     syncColours();
     syncTotals();
+    loadModelNames();
 
+    $('fModel').addEventListener('input', function () { modelHint(); syncColours(); });
     $('fModel').addEventListener('change', function () {
+      modelHint();
       syncColours();
       clearLayingErrors();
-      var tp = typeFor(this.value);
+      var tp = typeFor(this.value.trim());
       if (tp) pickType(tp);
     });
     $('typeIcons').addEventListener('click', function (ev) {
@@ -1241,11 +1248,42 @@
     });
   }
 
+  /* the models we already know: the stock list plus every model name already
+     used on an order */
+  function knownModels() {
+    var names = models().slice();
+    (state.modelNames || []).forEach(function (m) { if (m) names.push(String(m)); });
+    return unique(names);
+  }
+
+  function loadModelNames() {
+    if (state.modelNames) return;
+    state.modelNames = [];
+    api('/api/entries?scope=mine').then(function (d) {
+      state.modelNames = unique((d.entries || []).map(function (e) {
+        return e && e.fields ? String(e.fields.model || '') : '';
+      }));
+      modelHint();
+    }).catch(function () { state.modelNames = []; });
+  }
+
+  /* A typed model name links to the model of that name when one exists, and is
+     taken as a new model name when none does: nothing is refused here. */
+  function modelHint() {
+    var el = $('fModel'), hint = $('modelHint');
+    if (!el || !hint) return;
+    var v = String(el.value || '').trim();
+    if (!v) { hint.textContent = ''; hint.className = 'hint'; return; }
+    var known = knownModels().some(function (m) { return String(m).toLowerCase() === v.toLowerCase(); });
+    hint.textContent = known ? t('Existing model') : t('New model');
+    hint.className = 'hint' + (known ? ' known' : ' fresh');
+  }
+
   function saveEntry(ev) {
     if (ev) ev.preventDefault();
     var note = $('entryNote');
     var layings = readLayings().filter(function (l) { return l.sizes.length; });
-    var model = $('fModel').value;
+    var model = String($('fModel').value || '').trim();
     var colour = $('fColour').value;
     var po = $('fPo').value.trim();
     if (!po || !model || !colour) { note.textContent = t('Fill the required fields first.'); return; }
