@@ -92,7 +92,16 @@
 
   function headRow(cols) {
     return '<tr><th>Size</th>' + cols.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') +
-      '<th>Total</th></tr>';
+      '<th></th><th>Total</th></tr>';
+  }
+
+  /* column widths copied from the paper: label, one column per size, the
+     unused spare column, then Total */
+  function colgroup(cols) {
+    var each = (100 - 18 - 8.1 - 9.6) / Math.max(1, cols.length);
+    return '<colgroup><col style="width:18%">' +
+      cols.map(function () { return '<col style="width:' + each.toFixed(2) + '%">'; }).join('') +
+      '<col style="width:8.1%"><col style="width:9.6%"></colgroup>';
   }
 
   function figureRow(label, map, cols) {
@@ -112,7 +121,7 @@
       var map = sizeMap(l.sizes);
       var total = 0;
       var cells = cols.map(function (c) { total += map[c] || 0; return '<td>' + num(map[c]) + '</td>'; }).join('');
-      return '<tr><td>LayIngNo ' + esc(l.no) + '</td>' + cells + '<td></td><td>' + num(total) + '</td></tr>';
+      return '<tr class="lay"><td>LayIngNo ' + esc(l.no) + '</td>' + cells + '<td></td><td>' + num(total) + '</td></tr>';
     }).join('');
   }
 
@@ -134,15 +143,15 @@
         '<div class="pr-logo"><span class="ph">LOGO</span></div>' +
         '<div class="pr-when">' +
           '<span class="dl">Date</span>' +
-          '<span class="dv">' + esc(dmy(f.inDate || r.date)) + '</span>' +
+          '<div class="drow"><span class="dv">' + esc(dmy(f.inDate || r.date)) + '</span>' +
           '<div class="pr-qr">' + qr('PO:' + (f.po || '') + '|MODEL:' + (f.model || '') + '|COLOR:' + (f.colour || '')) +
-            '<u>1/1</u></div>' +
+            '<u>1/1</u></div></div>' +
         '</div>' +
       '</div>' +
       '<div class="pr-bar">Production Receipt</div>' +
       '<div class="pr-bar plain">Open Production</div>' +
       '<div class="pr-open"><span></span><span>' + esc(f.batch || '') + '</span><span></span></div>' +
-      '<div class="pr-two"><div>Sorting Date</div><div></div><div>Sent To</div></div>' +
+      '<div class="pr-two labels"><div>Sorting Date</div><div></div><div>Sent To</div></div>' +
       '<div class="pr-two values"><div>' + esc(f.outDate ? dmy(f.outDate) : '') + '</div><div></div><div>Sewing</div></div>' +
       '<div class="pr-four">' +
         '<div class="lbl"><div>Customer</div><div>Model</div><div>Color</div><div>PO NO</div></div>' +
@@ -150,15 +159,15 @@
           '<div>' + esc(f.colour || '') + '</div><div>' + esc(f.po || '') + '</div></div>' +
       '</div>' +
       '<div class="pr-szbar">Size Breakdown</div>' +
-      '<table class="pr-tb"><thead>' + head + '</thead><tbody>' +
+      '<table class="pr-tb">' + colgroup(cols) + '<thead>' + head + '</thead><tbody>' +
         figureRow('Order Qty +5%', sizeMap(orderSizes), cols) +
         totalRow(sizeMap(orderSizes), cols) +
       '</tbody></table>' +
-      '<table class="pr-tb"><thead>' + head + '</thead><tbody>' +
+      '<table class="pr-tb">' + colgroup(cols) + '<thead>' + head + '</thead><tbody>' +
         figureRow('Cutting Qty', sizeMap(cutSizes), cols) +
         totalRow(sizeMap(cutSizes), cols) +
       '</tbody></table>' +
-      '<table class="pr-tb"><thead>' + head + '</thead><tbody>' +
+      '<table class="pr-tb">' + colgroup(cols) + '<thead>' + head + '</thead><tbody>' +
         layingRows(layings, cols) + '</tbody></table>';
 
     return '<div class="paper">' + body + '</div>';
