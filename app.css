@@ -364,6 +364,19 @@ td.cellname, th.cellname { font-weight: 600; white-space: nowrap; }
    theme covers the whole page: the order cards, the entry form's laying blocks,
    the model tiles, the dialogs and the profile header. Every rule below mirrors
    the dashboard's own rule for its equivalent card. */
+/* glass keeps its accent washes on the page itself: the shell's own flat
+   gradient would otherwise paint over them */
+html[data-style="glass"] .app { background: transparent; }
+/* the washes are the dashboard's own, lifted just enough to read as a look of
+   their own on this page: same colours, a little more of them */
+html[data-style="glass"] body {
+  background:
+    radial-gradient(1000px 560px at 68% -8%, color-mix(in srgb, var(--ac) 34%, transparent), transparent 64%),
+    radial-gradient(760px 460px at 96% 62%, color-mix(in srgb, var(--ac2) 24%, transparent), transparent 62%),
+    radial-gradient(820px 520px at 26% 104%, color-mix(in srgb, var(--ac) 20%, transparent), transparent 64%),
+    var(--bg);
+  background-attachment: fixed;
+}
 html[data-style="glass"] .szcard,
 html[data-style="glass"] .ocard,
 html[data-style="glass"] .laying,
@@ -408,6 +421,13 @@ html[data-style="neon"] .prof-head {
 html[data-style="neon"] .szcard-h h3,
 html[data-style="neon"] .card h3 {
   text-transform: uppercase; font-size: var(--fs-11); letter-spacing: .1em; color: var(--ac-text);
+}
+/* the neon look is its own palette and its own cyan, the way the dashboard's
+   sign-in screen is, so the whole page reads as one piece */
+html[data-style="neon"] {
+  --ac: #22e0ff; --ac2: #8df7ff; --ac3: #0ea5c9;
+  --acsoft: color-mix(in srgb, var(--ac) 14%, transparent);
+  --ac-text: #9ef3ff; --navon-tx: #cdfbff; --ac-ink: #00141b;
 }
 html[data-style="neon"] .app { position: relative; z-index: 1; }
 html[data-style="neon"] .ptitle,
