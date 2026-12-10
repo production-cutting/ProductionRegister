@@ -37,7 +37,7 @@
 .pr-qr u { display: block; text-decoration: none; font-size: 2.1mm; margin-top: .5mm; line-height: 1; }
 
 /* 3. bars */
-.pr-bar { border: 1px solid #000; border-top: 0; height: 6.2mm; display: flex; align-items: center; justify-content: center;
+.pr-bar { border: 1px solid #000; border-top: 0; height: 6mm; display: flex; align-items: center; justify-content: center;
   font-size: 2.7mm; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
 
 /* 4. open production: label band, then three columns holding the batch */
@@ -49,14 +49,14 @@
 .pr-two { border: 1px solid #000; border-top: 0; display: grid; grid-template-columns: 1fr 1fr 1fr; }
 .pr-two div { display: flex; align-items: center; justify-content: center; font-size: 2.8mm; }
 .pr-two div + div { border-left: 1px solid #000; }
-.pr-two.labels div { height: 10.1mm; }
+.pr-two.labels div { height: 10mm; }
 .pr-two.values div { height: 6.8mm; font-weight: 600; font-size: 3mm; }
 
 /* 6. customer / model / color / po */
-.pr-four { border: 1px solid #000; margin-top: 7.3mm; }
+.pr-four { border: 1px solid #000; margin-top: 7mm; }
 .pr-four .lbl, .pr-four .val { display: grid; grid-template-columns: repeat(4, 1fr); }
 .pr-four .lbl div { height: 9.5mm; display: flex; align-items: center; justify-content: center; font-size: 2.7mm; }
-.pr-four .val div { height: 9.6mm; display: flex; align-items: center; justify-content: center; font-size: 3mm; font-weight: 600; }
+.pr-four .val div { height: 9.4mm; display: flex; align-items: center; justify-content: center; font-size: 3mm; font-weight: 600; }
 .pr-four .lbl { border-bottom: 1px solid #000; }
 .pr-four div + div { border-left: 1px solid #000; }
 
@@ -66,11 +66,11 @@
 table.pr-tb { width: 100%; border-collapse: collapse; table-layout: fixed; border: 1px solid #000; margin-top: 0; }
 .pr-szbar + table.pr-tb { margin-top: 0; }
 table.pr-tb th, table.pr-tb td { border: 1px solid #000; text-align: center; font-size: 2.8mm; color: #000; padding: 0 .6mm; }
-table.pr-tb th { height: 9.6mm; font-weight: 700; font-size: 2.7mm; }
-table.pr-tb td { height: 7.3mm; }
-table.pr-tb tr.lay td { height: 9.75mm; }
+table.pr-tb th { height: 9.4mm; font-weight: 700; font-size: 2.7mm; }
+table.pr-tb td { height: 7.2mm; }
+table.pr-tb tr.lay td { height: 9.6mm; }
 table.pr-tb td:first-child, table.pr-tb th:first-child { font-weight: 600; }
-table.pr-tb tr.tot td { height: 7.3mm; }
+table.pr-tb tr.tot td { height: 7.2mm; }
 table.pr-tb td:last-child, table.pr-tb th:last-child { font-weight: 700; }
 table.pr-tb tbody tr { page-break-inside: avoid; break-inside: avoid; }
 table.pr-tb thead { display: table-header-group; }
