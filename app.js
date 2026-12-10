@@ -1649,7 +1649,7 @@
         sizes.map(function (s) { return '<th>' + esc(s.size) + '</th>'; }).join('') +
         '<th class="futot">' + esc(t('Total')) + '</th></tr>';
     }
-    function row(label, vals, cls, typed, rowKey) {
+    function row(label, vals, cls, typed, rowKey, zeroIsNumber) {
       return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><th class="fulab">' + esc(t(label)) + '</th>' +
         sizes.map(function (s, i) {
           if (vals[i] == null) return '<td><i class="fudash">—</i></td>';
@@ -1657,6 +1657,7 @@
             return '<td><input class="fuin" inputmode="numeric" data-row="' + rowKey + '" data-size="' + esc(s.size) +
               '" value="' + (vals[i] ? vals[i] : '') + '" aria-label="' + esc(label + ' ' + s.size) + '"></td>';
           }
+          if (vals[i] === 0 && zeroIsNumber) return '<td>0</td>';
           return '<td>' + (vals[i] ? esc(String(vals[i])) : '<i class="fudash">—</i>') + '</td>';
         }).join('') +
         '<td class="futot">' + esc(String(vals.reduce(function (n, v) { return n + (v == null ? 0 : v); }, 0))) + '</td></tr>';
@@ -1700,8 +1701,17 @@
               row('Actually cut', cutV, '', true, 'cut') +
               row('Printing Qty', printV, '', true, 'printing') +
               row('Sewing Qty', sewV, '', true, 'sewing') +
-              row('Remaining', remV, 'rem') +
-            '</tbody></table></div>'
+              row('Remaining', remV, 'rem', false, null, true) +
+            '</tbody></table></div>' +
+            '<div class="fuperc">' +
+              [['Cut', cutV], ['Printed', printV], ['Sewn', sewV]].map(function (pair) {
+                var want = p5.reduce(function (n, v) { return n + (v == null ? 0 : v); }, 0);
+                var got = pair[1].reduce(function (n, v) { return n + (v == null ? 0 : v); }, 0);
+                var pct = want ? Math.round((got / want) * 100) : null;
+                return '<span class="fup"><em>' + esc(t(pair[0])) + '</em><b>' +
+                  (pct == null ? '—' : pct + '%') + '</b></span>';
+              }).join('') +
+            '</div>'
           : '<div class="note">' + esc(t('This order has no sizes recorded yet.')) + '</div>') +
         '<span class="hint" id="fuNote"></span>' +
       '</section>' +
