@@ -320,7 +320,7 @@
 
   function paintSideAvatar() {
     var slot = $('whoAv');
-    if (slot && state.user) slot.innerHTML = avatarHTML(state.user, 's34');
+    if (slot && state.user) slot.innerHTML = avatarHTML(state.user, 's24');
   }
 
   function setView(view) {
@@ -375,10 +375,10 @@
     var body = rows.map(function (r) {
       var f = r.fields || {};
       return '<tr>' +
-        (showWho ? '<td class="who"><span class="whoin">' + avatarFor(r.user_id, r.user_name, 's20') +
+        (showWho ? '<td class="cellname"><span class="whoin">' + avatarFor(r.user_id, r.user_name, 's20') +
           '<span>' + esc(r.user_name || '') + '</span></span></td>' : '') +
         '<td>' + esc(formatDate(f.inDate || r.date)) + '</td>' +
-        '<td class="who">' + esc(f.model || '') + '</td>' +
+        '<td class="cellname">' + esc(f.model || '') + '</td>' +
         '<td>' + esc(f.colour || '') + '</td>' +
         '<td>' + esc(f.po || '') + '</td>' +
         '<td>' + esc(f.type || '') + '</td>' +
@@ -1009,7 +1009,7 @@
         '<th class="num">' + esc(t('Orders')) + '</th></tr>';
       var tb = list.map(function (g) {
         return '<tr>' +
-          '<td class="who">' + esc(g.model) + '</td>' +
+          '<td class="cellname">' + esc(g.model) + '</td>' +
           '<td>' + esc(g.type) + '</td>' +
           '<td>' + esc(g.entered ? formatDate(g.entered) : '—') + '</td>' +
           '<td>' + esc(g.openOut || !g.left ? '—' : formatDate(g.left)) + '</td>' +
@@ -1116,9 +1116,9 @@
         var badge = p.owner ? t('Owner') : p.admin ? t('Admin') : t('Data entry');
         var canRole = state.user && state.user.owner && !p.owner && !self;
         return '<tr>' +
-          '<td class="who"><span class="whoin">' + avatarHTML(p, 's24') + '<span>' + esc(p.name) + '</span>' +
+          '<td class="cellname"><span class="whoin">' + avatarHTML(p, 's24') + '<span>' + esc(p.name) + '</span>' +
             '<em class="rolebadge' + (p.owner ? ' own' : p.admin ? ' adm' : '') + '">' + esc(badge) + '</em></span></td>' +
-          '<td class="who">' + esc(p.code) + '</td>' +
+          '<td class="cellname">' + esc(p.code) + '</td>' +
           '<td class="num">' + esc(String(p.entries)) + '</td>' +
           '<td class="num">' + esc(String(p.qty)) + '</td>' +
           '<td class="muted">' + esc(p.last_entry ? formatDate(p.last_entry) : '—') + '</td>' +
