@@ -661,6 +661,30 @@
   /* The Admin section belongs to an admin only. The server refuses the data to
      everyone else; this keeps the links out of reach on the screen too, both by
      the hidden attribute and by display, so no stylesheet can bring them back. */
+  /* The sign-in card's terminal, typed out a character at a time exactly as the
+     cutting dashboard does it, and the one hint behind "Forgot your password?"
+     (no account here has an email, so the admin resets passwords instead). */
+  function gateTerm() {
+    var el = $('gateTerm');
+    if (!el || el.textContent) return;
+    var full = ['$ production-register --signin', '  [SECURE] handshake ok', '  awaiting credentials'];
+    var text = full.join('\n');
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still) { el.textContent = text; return; }
+    var i = 0;
+    var step = function () {
+      i += 2;
+      el.textContent = text.slice(0, i);
+      if (i < text.length) setTimeout(step, 12);
+    };
+    setTimeout(step, 260);
+  }
+  function wireGate() {
+    var fg = $('gateForgot'), note = $('gateForgotNote');
+    if (fg && note) fg.addEventListener('click', function () { note.hidden = !note.hidden; });
+    setTimeout(gateTerm, 400);
+  }
+
   /* What this account may do. The server refuses a switched-off action on its
      own; these helpers only keep the controls in step with the switches. */
   var PERM_KEYS = ['view', 'add', 'edit', 'delete', 'spreads', 'export', 'admin'];
@@ -2676,6 +2700,7 @@
 
   function boot() {
     apLoad();
+    wireGate();
     apApply(false);
     apInit();
     wireClicks();
