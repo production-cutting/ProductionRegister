@@ -757,7 +757,20 @@
     if ($('uMenuSub')) { $('uMenuSub').textContent = roleLabel(u); $('uMenuSub').setAttribute('data-i18n-skip', ''); }
   }
 
-  function paintSideAvatar() { paintAccount(); }
+  /* the sidebar block is the signed-in person: their picture or initials, their
+     own full name and their own role, never a fixed one */
+  function paintSideAvatar() {
+    paintAccount();
+    var u = state.user;
+    if (!u) return;
+    var av = $('sideAv');
+    if (av) {
+      av.innerHTML = u.photo ? '<img alt="" src="' + esc(u.photo) + '">' : '';
+      if (!u.photo) av.textContent = initialsOf(u.name);
+    }
+    if ($('sideName')) { $('sideName').textContent = u.name || ''; $('sideName').setAttribute('data-i18n-skip', ''); }
+    if ($('sideRole')) { $('sideRole').textContent = roleLabel(u); $('sideRole').setAttribute('data-i18n-skip', ''); }
+  }
 
   function setView(view) {
     /* #order-12 is one order's own screen: the cutting follow-up and the spreads */
