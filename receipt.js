@@ -1,8 +1,8 @@
 /* Production receipt: opens the paper view of one order and prints it.
 
    The sheet follows the printed production receipt the factory already uses:
-   EMS band, brand and date with a QR, PRODUCTION RECEIPT bar, Open Production,
-   Sorting Date / Sent To, Customer / Model / Color / PO NO, SIZE BREAKDOWN, then
+   EMS band, brand and date with a QR, PRODUCTION RECEIPT bar, Own Production,
+   Sorting Date / batch / Sent To, Customer / Model / Color / PO NO, SIZE BREAKDOWN, then
    three tables - Order Qty +5%, Cutting Qty, and one row per laying. Every
    figure is printed exactly as it was entered; nothing is recomputed. */
 (function () {
@@ -126,6 +126,19 @@
     }).join('');
   }
 
+  /* The EROĞLU mark: three red bars, the middle one shorter, then the wordmark.
+     Drawn as vector so it stays sharp at print size and prints in colour.
+     To use a real logo file instead, this one line is the only change:
+     return '<img class="pr-brand" src="logo.svg" alt="EROĞLU">'; */
+  function brandMark() {
+    return '<svg class="pr-brand" viewBox="0 0 41.8 6.7" role="img" aria-label="EROĞLU">' +
+      '<rect x="0" y="0" width="8.25" height="1.55"/>' +
+      '<rect x="0" y="2.58" width="6.4" height="1.55"/>' +
+      '<rect x="0" y="5.15" width="8.25" height="1.55"/>' +
+      '<text x="12.1" y="5.67" textLength="29.6" lengthAdjust="spacing">EROĞLU</text>' +
+      '</svg>';
+  }
+
   function receiptPages(r) {
     var f = r.fields || {};
     var layings = (f.layings && f.layings.length) ? f.layings
@@ -141,19 +154,22 @@
     var body =
       '<div class="pr-ems"><b>EMS</b></div>' +
       '<div class="pr-head">' +
-        '<div class="pr-logo"><span class="ph">LOGO</span></div>' +
+        '<div class="pr-logo">' + brandMark() + '</div>' +
         '<div class="pr-when">' +
-          '<span class="dl">Date</span>' +
-          '<div class="drow"><span class="dv">' + esc(dmy(f.inDate || r.date)) + '</span>' +
-          '<div class="pr-qr">' + qr('PO:' + (f.po || '') + '|MODEL:' + (f.model || '') + '|COLOR:' + (f.colour || '')) +
-            '<u>1/1</u></div></div>' +
+          '<div class="pr-datebar">Date</div>' +
+          '<div class="pr-datebody">' +
+            '<span class="dv">' + esc(dmy(f.inDate || r.date)) + '</span>' +
+            '<div class="pr-qr">' + qr('PO:' + (f.po || '') + '|MODEL:' + (f.model || '') + '|COLOR:' + (f.colour || '')) +
+              '<u>1/1</u></div>' +
+          '</div>' +
         '</div>' +
       '</div>' +
       '<div class="pr-bar">Production Receipt</div>' +
-      '<div class="pr-bar plain">Open Production</div>' +
-      '<div class="pr-open"><span></span><span>' + esc(f.batch || '') + '</span><span></span></div>' +
-      '<div class="pr-two labels"><div>Sorting Date</div><div></div><div>Sent To</div></div>' +
-      '<div class="pr-two values"><div>' + esc(f.outDate ? dmy(f.outDate) : '') + '</div><div></div><div>Sewing</div></div>' +
+      '<div class="pr-bar plain">Own Production</div>' +
+      '<div class="pr-grid">' +
+        '<div class="lb">Sorting Date</div><div class="lb bn">' + esc(f.batch || '') + '</div><div class="lb">Sent To</div>' +
+        '<div class="vl">' + esc(f.outDate ? dmy(f.outDate) : '') + '</div><div class="vl"></div><div class="vl">Sewing</div>' +
+      '</div>' +
       '<div class="pr-four">' +
         '<div class="lbl"><div>Customer</div><div>Model</div><div>Color</div><div>PO NO</div></div>' +
         '<div class="val"><div>' + esc(f.customer || '') + '</div><div>' + esc(f.model || '') + '</div>' +
@@ -162,11 +178,9 @@
       '<div class="pr-szbar">Size Breakdown</div>' +
       '<table class="pr-tb">' + colgroup(cols) + '<thead>' + head + '</thead><tbody>' +
         figureRow('Order Qty +5%', sizeMap(orderSizes), cols) +
-        totalRow(sizeMap(orderSizes), cols) +
       '</tbody></table>' +
       '<table class="pr-tb">' + colgroup(cols) + '<thead>' + head + '</thead><tbody>' +
         figureRow('Cutting Qty', sizeMap(cutSizes), cols) +
-        totalRow(sizeMap(cutSizes), cols) +
       '</tbody></table>' +
       '<table class="pr-tb">' + colgroup(cols) + '<thead>' + head + '</thead><tbody>' +
         layingRows(layings, cols) + '</tbody></table>';
