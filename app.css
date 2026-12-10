@@ -512,3 +512,26 @@ html[data-style="flat"] { --gate-ac: #ff5a1e; --gate-ink: #fff; }
 
 /* the Type control's own name box, when Other is picked */
 #typeOtherWrap { margin-top: 10px; }
+
+/* ---------- account block ----------
+   The header's account area is the dashboard's own: the theme switch, the
+   appearance button and the .who menu, all styled by dash.css. Only what this
+   site adds is set here. */
+/* the sidebar carries the brand mark and the nav: no account text there now */
+.side .brand { padding: 0 6px 10px; }
+/* dash.css lays the nav links out with display:flex, which beats the browser's
+   own rule for [hidden]; the admin-only links are hidden by role, so the rule
+   has to win here too. */
+.nav a[hidden], .nav .gl[hidden] { display: none !important; }
+/* on the recording page the header does not offer a second way to the page you are on */
+#newBtn[hidden] { display: none !important; }
+/* the gate keeps a language switch of its own, under the card */
+#gate .langseg { margin-top: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 99px; padding: 3px; }
+#gate .langseg button { padding: 4px 9px; }
+@media (max-width: 900px) {
+  .top { gap: 8px; }
+}
+@media (max-width: 430px) {
+  .top { gap: 6px; }
+  .langseg button { padding: 4px 7px; }
+}
