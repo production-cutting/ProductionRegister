@@ -514,7 +514,7 @@
       ? 'Pick a code and a password. No email needed.'
       : 'Enter your code and password to open your entries.';
     $('gateBtn').textContent = reg ? 'Create an account' : 'Sign in';
-    $('gateAlt').textContent = reg ? 'Already have an account? Sign in' : 'New here? Create an account';
+    $('gateAlt').textContent = reg ? 'Already have an account? Sign in' : 'Create an account';
     $('nameWrap').hidden = !reg;
     $('pass2Wrap').hidden = !reg;
     var claim = $('claimWrap');
