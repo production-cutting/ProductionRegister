@@ -4,8 +4,9 @@
    behind it. The gate and the app share the dashboard's stylesheet, so the
    palette, cards, sidebar and motion are the same family.
 
-   Everything the server can refuse is refused in words the gate can show, and
-   the server's error codes are mapped to those sentences in one place.
+   The entry form follows the Printing-Sorting Tracking sheet column for column:
+   the header fields in the sheet's order, then a repeatable size-and-quantity
+   block, with Quantity summed from the size lines the way the sheet does it.
 */
 (function () {
   'use strict';
@@ -13,10 +14,19 @@
   var API = 'https://production-register-api.mahmoudelsayed517.workers.dev';
   var TOKEN_KEY = 'pr-token';
 
+  /* The sheet's fourteen size columns, split the way the form shows them: the
+     letter sizes carry an age under them, and the three ratio-only columns are
+     the small sizes. A custom size covers anything the sheet has no column for. */
+  var SIZE_ADULTS = ['XXS 1-2', 'XS 2-3', 'S 3-4', 'M 4-5', 'L 5-6', 'XL 6-7', '2XL 7-8',
+    '3XL 8-9', '4XL 9-10', '5XL 10-11', '6XL 11-12'];
+  var SIZE_KIDS = ['1/2', '2/3', '3/4', '4/5', '5/6', '6/7', '7/8', '8/9', '9/10',
+    '10/11', '11/12', '12/13', '13/14', '14/15'];
+  var SIZES = SIZE_ADULTS.concat(SIZE_KIDS);
+
   var state = {
     token: null,
     user: null,
-    mode: 'login',      /* login | register */
+    mode: 'login',
     view: 'mine',
     entries: null,
     busy: false
@@ -29,6 +39,29 @@
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
+  }
+  function stock() { return Array.isArray(window.STOCK) ? window.STOCK : []; }
+  function unique(list) {
+    var seen = {}, out = [];
+    for (var i = 0; i < list.length; i++) {
+      var v = list[i];
+      if (v && !seen[v]) { seen[v] = 1; out.push(v); }
+    }
+    return out.sort(function (a, b) { return a.localeCompare(b); });
+  }
+  function models() { return unique(stock().map(function (s) { return s.model; })); }
+  function coloursFor(model) {
+    var rows = stock().filter(function (s) { return !model || s.model === model; });
+    var list = rows.map(function (s) { return s.colour; });
+    return unique(list.length ? list : stock().map(function (s) { return s.colour; }));
+  }
+  function types() {
+    return unique(stock().map(function (s) { return s.type; })
+      .concat(['T-shirt', 'Pants', 'Sweatshirt', 'Hoodie', 'SHORT']));
+  }
+  function typeFor(model) {
+    var hit = stock().filter(function (s) { return s.model === model; })[0];
+    return hit ? hit.type : '';
   }
 
   /* ------------------------------------------------------------- tokens */
@@ -61,11 +94,11 @@
     code_taken: 'That code is already taken.',
     password_short: 'Password must be at least 6 characters.',
     name_required: 'Enter your name.',
-    name_long: 'Something went wrong. Try again.',
     bad_login: 'Wrong code or password.',
     no_session: 'Your session ended. Sign in again.',
-    bad_json: 'Something went wrong. Try again.',
-    too_big: 'Something went wrong. Try again.'
+    bad_date: 'Pick a date.',
+    bad_qty: 'That quantity does not look right.',
+    not_yours: 'That entry belongs to someone else.'
   };
 
   function words(code, fallback) {
@@ -107,6 +140,7 @@
 
   function gateError(msg) {
     var box = $('gateErr');
+    if (!box) return;
     if (!msg) { box.hidden = true; box.textContent = ''; return; }
     box.textContent = msg;
     box.hidden = false;
@@ -131,7 +165,6 @@
 
   function codeValue() {
     var raw = $('fCode').value || '';
-    /* fold Arabic-Indic digits and drop the spaces people paste in */
     raw = raw.replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); });
     raw = raw.replace(/[\u06f0-\u06f9]/g, function (d) { return String(d.charCodeAt(0) - 0x06f0); });
     return raw.replace(/[\s\u00a0\u200b\u200e\u200f]/g, '');
@@ -152,7 +185,7 @@
     if (reg && pass.length < 6) return gateError(t('Password must be at least 6 characters.'));
     if (reg && pass !== pass2) return gateError(t('Passwords do not match.'));
 
-    var remember = !$('fRemember').checked ? false : true;
+    var remember = $('fRemember').checked ? true : false;
     gateError('');
     setBusy(true);
 
@@ -173,6 +206,7 @@
   function setBusy(on) {
     state.busy = !!on;
     var btn = $('gateBtn');
+    if (!btn) return;
     btn.disabled = !!on;
     btn.style.opacity = on ? '.7' : '';
   }
@@ -202,8 +236,7 @@
     $('navAll').hidden = !user.admin;
     $('navPeople').hidden = !user.admin;
     $('adminGl').hidden = !user.admin;
-    if (location.hash !== '#mine') location.hash = '#mine';
-    setView('mine');
+    setView((location.hash || '#mine').slice(1));
     applyI18n(document.body);
   }
 
@@ -226,15 +259,20 @@
 
   /* ---------------------------------------------------------------- views */
 
+  var TITLES = { mine: 'My entries', entry: 'New entry', all: 'All entries', people: 'People' };
+
   function setView(view) {
+    if (!TITLES[view]) view = 'mine';
+    if ((view === 'all' || view === 'people') && !(state.user && state.user.admin)) view = 'mine';
     state.view = view;
     var links = document.querySelectorAll('#nav a[data-view]');
     for (var i = 0; i < links.length; i++) {
       links[i].classList.toggle('on', links[i].getAttribute('data-view') === view);
     }
-    $('pageTitle').textContent = view === 'people' ? 'People' : view === 'all' ? 'All entries' : 'My entries';
+    $('pageTitle').textContent = TITLES[view];
     document.body.classList.remove('drawer');
     if (view === 'mine') renderMine();
+    else if (view === 'entry') renderEntry();
     else if (view === 'all') renderAll();
     else if (view === 'people') renderPeople();
   }
@@ -250,11 +288,46 @@
       '</div>';
   }
 
+  function sizesText(fields) {
+    var list = (fields && fields.sizes) || [];
+    if (!list.length) return '—';
+    return list.map(function (s) { return s.size + ' ' + s.qty; }).join(' · ');
+  }
+
+  function entriesTable(rows, showWho) {
+    var head = '<tr>' +
+      (showWho ? '<th>' + esc(t('Person')) + '</th>' : '') +
+      '<th>' + esc(t('Sorting In Date')) + '</th>' +
+      '<th>' + esc(t('Model')) + '</th>' +
+      '<th>' + esc(t('Colour')) + '</th>' +
+      '<th>' + esc(t('PO Number')) + '</th>' +
+      '<th>' + esc(t('Type')) + '</th>' +
+      '<th>' + esc(t('Sizes')) + '</th>' +
+      '<th class="num">' + esc(t('Quantity')) + '</th>' +
+      '<th></th>' +
+      '</tr>';
+    var body = rows.map(function (r) {
+      var f = r.fields || {};
+      return '<tr>' +
+        (showWho ? '<td class="who">' + esc(r.user_name || '') + '</td>' : '') +
+        '<td>' + esc(formatDate(f.inDate || r.date)) + '</td>' +
+        '<td class="who">' + esc(f.model || '') + '</td>' +
+        '<td>' + esc(f.colour || '') + '</td>' +
+        '<td>' + esc(f.po || '') + '</td>' +
+        '<td>' + esc(f.type || '') + '</td>' +
+        '<td class="muted">' + esc(sizesText(f)) + '</td>' +
+        '<td class="num">' + esc(String(r.qty || 0)) + '</td>' +
+        '<td><button class="btn" data-del="' + esc(r.id) + '" title="' + esc(t('Delete')) + '">' + esc(t('Delete')) + '</button></td>' +
+        '</tr>';
+    }).join('');
+    return '<div class="tbwrap"><table class="tb"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>';
+  }
+
   function renderMine() {
     var page = $('page');
     page.innerHTML =
       '<section class="card pad rise">' +
-        '<div class="phead"><h2>My entries</h2><span class="sub" id="mineSub"></span></div>' +
+        '<div class="phead"><h2>' + esc(t('My entries')) + '</h2><span class="sub" id="mineSub"></span></div>' +
         '<div id="mineBody"><div class="note" style="padding:18px 0">' + esc(t('Loading')) + '</div></div>' +
       '</section>';
     applyI18n(page);
@@ -266,6 +339,8 @@
         body.innerHTML = emptyCard(t('Nothing here yet'), t('Your entries will appear here as you add them.'));
         return;
       }
+      var total = state.entries.reduce(function (n, r) { return n + (Number(r.qty) || 0); }, 0);
+      $('mineSub').textContent = state.entries.length + ' · ' + total.toLocaleString('en-US');
       body.innerHTML = entriesTable(state.entries, false);
       applyI18n(body);
     }).catch(function (err) {
@@ -275,37 +350,252 @@
     });
   }
 
-  function entriesTable(rows, showWho) {
-    var head = '<tr>' +
-      (showWho ? '<th>' + esc(t('Person')) + '</th>' : '') +
-      '<th>' + esc(t('Date')) + '</th>' +
-      '<th>' + esc(t('PO')) + '</th>' +
-      '<th>' + esc(t('Model')) + '</th>' +
-      '<th>' + esc(t('Colour')) + '</th>' +
-      '<th>' + esc(t('Destination')) + '</th>' +
-      '<th class="num">' + esc(t('Qty')) + '</th>' +
-      '</tr>';
-    var body = rows.map(function (r) {
-      var f = r.fields || {};
-      return '<tr>' +
-        (showWho ? '<td class="who">' + esc(r.user_name || '') + '</td>' : '') +
-        '<td>' + esc(formatDate(r.date)) + '</td>' +
-        '<td>' + esc(f.po || '') + '</td>' +
-        '<td>' + esc(f.model || '') + '</td>' +
-        '<td>' + esc(f.colour || '') + '</td>' +
-        '<td>' + esc(f.destination || '') + '</td>' +
-        '<td class="num">' + esc(String(r.qty || 0)) + '</td>' +
-        '</tr>';
-    }).join('');
-    return '<div class="tbwrap"><table class="tb"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>';
+  /* ------------------------------------------------------------ entry form */
+
+  function fldSelect(id, label, options, placeholder, value, required) {
+    var html = '<label class="fld"><span>' + esc(t(label)) + (required ? ' <i class="req">*</i>' : '') + '</span><select id="' + id + '">' +
+      '<option value="">' + esc(t(placeholder)) + '</option>';
+    options.forEach(function (o) {
+      var v = typeof o === 'string' ? o : o.value;
+      var text = typeof o === 'string' ? o : o.text;
+      html += '<option value="' + esc(v) + '"' + (value && value === v ? ' selected' : '') + '>' + esc(text) + '</option>';
+    });
+    return html + '</select></label>';
   }
+
+  function fldInput(id, label, type, value, extra) {
+    return '<label class="fld"><span>' + esc(t(label)) + '</span>' +
+      '<input id="' + id + '" type="' + type + '" value="' + esc(value || '') + '" ' + (extra || '') + '></label>';
+  }
+
+  function chip(size) {
+    var bits = size.split(' ');
+    var head = bits[0], tail = bits.slice(1).join(' ');
+    return '<button type="button" class="chipbtn" data-size="' + esc(size) + '">' +
+      '<b>' + esc(head) + '</b>' + (tail ? '<i>' + esc(tail) + '</i>' : '') + '</button>';
+  }
+
+  function typeIcon(kind) {
+    var paths = {
+      'Other': '<circle cx="12" cy="12" r="7.5"/><path d="M12 8.5v7M8.5 12h7"/>',
+      'Short': '<path d="M7 4h10l-1 6.5H8z"/><path d="M8.5 10.5 7.5 20h9l-1-9.5"/>',
+      'Sweatshirt': '<path d="M8 5h8l3 4-2.5 2-1-1.5V19H8.5V9.5L7.5 11 5 9z"/>',
+      'Hoodie': '<path d="M9 5.5c0 2 1.4 3.5 3 3.5s3-1.5 3-3.5"/><path d="M8 6 5 10l2.5 2V19h9v-7L19 10l-3-4"/>',
+      'T-shirt': '<path d="M8 5h8l3 3.5-2 1.8V19H7V10.3L5 8.5z"/>',
+      'Pants': '<path d="M7.5 4h9l1 16h-4l-1.5-9-1.5 9h-4z"/>'
+    };
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' +
+      (paths[kind] || paths['Other']) + '</svg>';
+  }
+
+  function renderEntry() {
+    var page = $('page');
+    var today = todayISO();
+    var typeList = ['Other', 'Short', 'Sweatshirt', 'Hoodie', 'T-shirt', 'Pants'];
+
+    page.innerHTML =
+      '<form class="card pad rise entryform" id="entryForm" novalidate autocomplete="off">' +
+        '<div class="phead"><h2>' + esc(t('New entry')) + '</h2></div>' +
+
+        '<label class="fld"><span>' + esc(t('PO Number')) + ' <i class="req">*</i></span>' +
+          '<input id="fPo" type="text" placeholder="PO-2024-001" autocapitalize="characters" spellcheck="false"></label>' +
+
+        fldSelect('fModel', 'Model', models(), 'Pick a model', '', true) +
+
+        '<div class="fld"><span>' + esc(t('Type')) + '</span><div class="typeicons" id="typeIcons">' +
+          typeList.map(function (k) {
+            return '<button type="button" class="typebtn" data-type="' + esc(k) + '">' + typeIcon(k) +
+              '<span>' + esc(t(k)) + '</span></button>';
+          }).join('') +
+        '</div></div>' +
+
+        fldSelect('fColour', 'Colour', coloursFor(''), 'Pick a colour', '', true) +
+
+        '<div class="phead" style="margin-top:6px"><h2>' + esc(t('More details')) + '</h2></div>' +
+        '<div class="fgrid">' +
+          fldInput('fLaying', 'Laying No', 'text', '') +
+          fldInput('fBatch', 'BATCH', 'text', '') +
+          fldInput('fOrder', 'Order Qty + 5%', 'number', '', 'min="0" step="1" inputmode="numeric"') +
+          fldInput('fCut', 'Cut Qty', 'number', '', 'min="0" step="1" inputmode="numeric"') +
+          fldInput('fIn', 'Sorting In Date', 'date', today) +
+          fldInput('fOut', 'Sorting Out Date', 'date', '') +
+          fldInput('fRibana', 'Ribana', 'text', '') +
+          fldInput('fSuprem', 'Suprem', 'text', '') +
+        '</div>' +
+
+        '<div class="szcard">' +
+          '<div class="szcard-h"><h3>' + esc(t('Sizes and quantity')) + '</h3>' +
+            '<span class="sztotal"><em>' + esc(t('Quantity')) + '</em><b id="szTotal">0</b></span></div>' +
+          '<div class="szgroup"><span class="szgl">' + esc(t('Adults')) + '</span>' +
+            '<div class="chips">' + SIZE_ADULTS.map(chip).join('') + '</div></div>' +
+          '<div class="szgroup"><span class="szgl">' + esc(t('Kids')) + '</span>' +
+            '<div class="chips">' + SIZE_KIDS.map(chip).join('') + '</div></div>' +
+          '<p class="szhint">' + esc(t('Tap a size to add it')) + '</p>' +
+          '<div class="szpicked" id="szPicked"></div>' +
+          '<div class="szcustom" id="szCustomWrap" hidden>' +
+            '<input id="szCustom" type="text" placeholder="' + esc(t('Size name')) + '" maxlength="24">' +
+            '<button type="button" class="btn" id="szCustomAdd">' + esc(t('Add')) + '</button>' +
+          '</div>' +
+          '<button type="button" class="btn addcustom" id="addCustom">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>' +
+            '<span>' + esc(t('Add a custom size')) + '</span></button>' +
+        '</div>' +
+
+        '<div class="szsave"><button class="btn pri" type="submit" id="saveEntry">' + esc(t('Save entry')) + '</button>' +
+          '<span class="note" id="entryNote"></span></div>' +
+      '</form>';
+    applyI18n(page);
+
+    syncColours();
+    syncTotal();
+
+    $('fModel').addEventListener('change', function () {
+      syncColours();
+      var tp = typeFor(this.value);
+      if (tp) pickType(tp);
+    });
+    $('typeIcons').addEventListener('click', function (ev) {
+      var b = ev.target.closest('.typebtn');
+      if (b) pickType(b.getAttribute('data-type'));
+    });
+    document.querySelector('.chips') && wireChips();
+    $('szPicked').addEventListener('input', syncTotal);
+    $('szPicked').addEventListener('click', function (ev) {
+      var b = ev.target.closest('.szx');
+      if (!b) return;
+      removeSize(b.closest('.szpick').getAttribute('data-size'));
+    });
+    $('addCustom').addEventListener('click', function () {
+      var w = $('szCustomWrap');
+      w.hidden = !w.hidden;
+      if (!w.hidden) $('szCustom').focus();
+    });
+    $('szCustomAdd').addEventListener('click', function () {
+      var v = ($('szCustom').value || '').trim();
+      if (!v) return;
+      addSize(v);
+      $('szCustom').value = '';
+      $('szCustomWrap').hidden = true;
+    });
+    $('entryForm').addEventListener('submit', saveEntry);
+  }
+
+  function wireChips() {
+    var groups = document.querySelectorAll('.chips');
+    for (var i = 0; i < groups.length; i++) {
+      groups[i].addEventListener('click', function (ev) {
+        var b = ev.target.closest('.chipbtn');
+        if (!b) return;
+        var size = b.getAttribute('data-size');
+        if (b.classList.contains('on')) removeSize(size);
+        else addSize(size);
+      });
+    }
+  }
+
+  function pickType(kind) {
+    var btns = document.querySelectorAll('.typebtn');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('on', btns[i].getAttribute('data-type') === kind);
+    }
+  }
+
+  function pickedType() {
+    var on = document.querySelector('.typebtn.on');
+    return on ? on.getAttribute('data-type') : '';
+  }
+
+  function addSize(size) {
+    if (document.querySelector('.szpick[data-size="' + size.replace(/"/g, '') + '"]')) return;
+    var row = document.createElement('div');
+    row.className = 'szpick rise';
+    row.setAttribute('data-size', size);
+    row.innerHTML = '<b>' + esc(size) + '</b>' +
+      '<input class="szqty" type="number" min="0" step="1" inputmode="numeric" placeholder="0">' +
+      '<button type="button" class="btn szx" title="' + esc(t('Remove')) + '" aria-label="' + esc(t('Remove')) + '">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
+    $('szPicked').appendChild(row);
+    var chipBtn = document.querySelector('.chipbtn[data-size="' + size.replace(/"/g, '') + '"]');
+    if (chipBtn) chipBtn.classList.add('on');
+    var input = row.querySelector('.szqty');
+    if (input) input.focus();
+    syncTotal();
+  }
+
+  function removeSize(size) {
+    var row = document.querySelector('.szpick[data-size="' + size.replace(/"/g, '') + '"]');
+    if (row) row.remove();
+    var chipBtn = document.querySelector('.chipbtn[data-size="' + size.replace(/"/g, '') + '"]');
+    if (chipBtn) chipBtn.classList.remove('on');
+    syncTotal();
+  }
+
+  function readSizes() {
+    var out = [];
+    Array.prototype.forEach.call(document.querySelectorAll('.szpick'), function (row) {
+      var qty = Number(row.querySelector('.szqty').value) || 0;
+      if (qty > 0) out.push({ size: row.getAttribute('data-size'), qty: qty });
+    });
+    return out;
+  }
+
+  function syncTotal() {
+    var total = readSizes().reduce(function (n, s) { return n + s.qty; }, 0);
+    var el = $('szTotal');
+    if (el) el.textContent = total.toLocaleString('en-US');
+  }
+
+  function saveEntry(ev) {
+    if (ev) ev.preventDefault();
+    var note = $('entryNote');
+    var sizes = readSizes();
+    var model = $('fModel').value;
+    var colour = $('fColour').value;
+    var po = $('fPo').value.trim();
+    if (!po || !model || !colour) { note.textContent = t('Fill the required fields first.'); return; }
+    if (!sizes.length) { note.textContent = t('Tap a size to add it'); return; }
+    var qty = sizes.reduce(function (n, s) { return n + s.qty; }, 0);
+    var fields = {
+      model: model,
+      colour: colour,
+      po: po,
+      laying: $('fLaying').value.trim(),
+      batch: $('fBatch').value.trim(),
+      type: pickedType(),
+      inDate: $('fIn').value,
+      outDate: $('fOut').value,
+      orderQty: Number($('fOrder').value) || 0,
+      cutQty: Number($('fCut').value) || 0,
+      ribana: $('fRibana').value.trim(),
+      suprem: $('fSuprem').value.trim(),
+      sizes: sizes
+    };
+    var btn = $('saveEntry');
+    btn.disabled = true;
+    note.textContent = '';
+    api('/api/entries', {
+      method: 'POST',
+      body: { date: fields.inDate || todayISO(), qty: qty, fields: fields }
+    }).then(function () {
+      toast(t('Saved'));
+      state.view = 'mine';
+      if (location.hash !== '#mine') location.hash = '#mine';
+      else renderMine();
+    }).catch(function (err) {
+      btn.disabled = false;
+      note.textContent = err.message;
+      if (err.status === 401) leaveApp(err.message);
+    });
+  }
+
+  /* --------------------------------------------------------------- admin */
 
   function renderAll() {
     if (!state.user || !state.user.admin) return setView('mine');
     var page = $('page');
     page.innerHTML =
       '<section class="card pad rise">' +
-        '<div class="phead"><h2>All entries</h2></div>' +
+        '<div class="phead"><h2>' + esc(t('All entries')) + '</h2></div>' +
         '<div id="allBody"><div class="note" style="padding:18px 0">' + esc(t('Loading')) + '</div></div>' +
       '</section>';
     applyI18n(page);
@@ -328,7 +618,7 @@
     var page = $('page');
     page.innerHTML =
       '<section class="card pad rise">' +
-        '<div class="phead"><h2>People</h2></div>' +
+        '<div class="phead"><h2>' + esc(t('People')) + '</h2></div>' +
         '<div id="peopleBody"><div class="note" style="padding:18px 0">' + esc(t('Loading')) + '</div></div>' +
       '</section>';
     applyI18n(page);
@@ -337,7 +627,7 @@
       var rows = data.people || [];
       if (!body) return;
       var head = '<tr><th>' + esc(t('Code')) + '</th><th>' + esc(t('Name')) + '</th><th>' + esc(t('Role')) +
-        '</th><th class="num">' + esc(t('Entries')) + '</th><th class="num">' + esc(t('Qty')) +
+        '</th><th class="num">' + esc(t('Entries')) + '</th><th class="num">' + esc(t('Quantity')) +
         '</th><th>' + esc(t('Last entry')) + '</th></tr>';
       var html = rows.map(function (p) {
         return '<tr>' +
@@ -354,6 +644,16 @@
     }).catch(function (err) {
       var body = $('peopleBody');
       if (body) body.innerHTML = '<div class="gate-err">' + esc(err.message) + '</div>';
+    });
+  }
+
+  function deleteEntry(id) {
+    api('/api/entries/' + id, { method: 'DELETE' }).then(function () {
+      toast(t('Delete'));
+      if (state.view === 'all') renderAll();
+      else renderMine();
+    }).catch(function (err) {
+      toast(err.message, true);
     });
   }
 
@@ -457,14 +757,14 @@
       }
     }
 
-    function draw(t) {
+    function draw(tm) {
       ctx.clearRect(0, 0, W, H);
       ctx.globalCompositeOperation = 'lighter';
       for (var j = 0; j < stars.length; j++) {
         var st = stars[j];
-        var tw = st.a * (0.66 + 0.34 * Math.sin(t * st.sp + st.ph));
-        var x2 = ((st.x * W + t * st.v) % (W + 40) + W + 40) % (W + 40) - 20;
-        var y2 = st.y * H + Math.sin(t * 0.06 + st.ph) * 2;
+        var tw = st.a * (0.66 + 0.34 * Math.sin(tm * st.sp + st.ph));
+        var x2 = ((st.x * W + tm * st.v) % (W + 40) + W + 40) % (W + 40) - 20;
+        var y2 = st.y * H + Math.sin(tm * 0.06 + st.ph) * 2;
         if (st.big) {
           var gl = ctx.createRadialGradient(x2, y2, 0, x2, y2, st.r * 7);
           gl.addColorStop(0, 'rgba(255,255,255,' + (tw * 0.85).toFixed(3) + ')');
@@ -515,11 +815,15 @@
     $('gateForm').addEventListener('submit', gateSubmit);
     $('gateAlt').addEventListener('click', function () {
       setMode(state.mode === 'register' ? 'login' : 'register');
-      ($('fCode') || {}).focus && $('fCode').focus();
+      if ($('fCode')) $('fCode').focus();
     });
     $('signOut').addEventListener('click', signOut);
     $('mtog').addEventListener('click', function () { document.body.classList.toggle('drawer'); });
     $('scrim').addEventListener('click', function () { document.body.classList.remove('drawer'); });
+    $('newBtn').addEventListener('click', function () {
+      if (location.hash !== '#entry') location.hash = '#entry';
+      else setView('entry');
+    });
     $('nav').addEventListener('click', function (ev) {
       var a = ev.target.closest('a[data-view]');
       if (!a) return;
@@ -527,6 +831,10 @@
       var view = a.getAttribute('data-view');
       if (location.hash !== '#' + view) location.hash = '#' + view;
       else setView(view);
+    });
+    $('page').addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-del]');
+      if (b) deleteEntry(b.getAttribute('data-del'));
     });
     window.addEventListener('hashchange', function () {
       var view = (location.hash || '#mine').slice(1);
@@ -548,10 +856,7 @@
     api('/api/me').then(function (data) {
       enterApp(data.user);
     }).catch(function (err) {
-      if (err.status === 401) { saveToken(null); return; }
-      /* the server is unreachable but the token may still be good: let them in
-         and let the first request that fails put them back at the gate */
-      if (err.code === 'offline') return;
+      if (err.status === 401) saveToken(null);
     });
   }
 
