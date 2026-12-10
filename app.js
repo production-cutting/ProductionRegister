@@ -272,7 +272,7 @@
 
   /* ---------------------------------------------------------------- views */
 
-  var TITLES = { home: 'Home', orders: 'Orders', mine: 'My entries', entry: 'Add order', all: 'All entries', people: 'People' };
+  var TITLES = { home: 'Home', orders: 'Orders', models: 'Models', mine: 'My entries', entry: 'Add order', all: 'All entries', people: 'People' };
 
   function setView(view) {
     if (!TITLES[view]) view = 'home';
@@ -286,6 +286,7 @@
     document.body.classList.remove('drawer');
     if (view === 'home') renderHome();
     else if (view === 'orders') renderOrders();
+    else if (view === 'models') renderModels();
     else if (view === 'entry') renderEntry();
     else if (view === 'mine') renderMine();
     else if (view === 'all') renderAll();
@@ -816,7 +817,92 @@
     a.click();
   }
 
+
+  /* --------------------------------------------------------------- models */
+
+  /* One row per model, from the orders themselves:
+       entered  the earliest Sorting In Date among that model's orders
+       left     the latest Sorting Out Date, or a dash while any order of that
+                model has no out date yet
+       gone out sum of the recorded order quantity on orders that have an out date
+       remaining sum of the recorded order quantity on orders with an in date and
+                no out date - never cut minus out, so a model that never entered
+                sorting does not read as fully still in sorting */
+  function orderQtyOf(r) {
+    var f = r.fields || {};
+    var padded = Number(f.orderQty) || 0;
+    return padded || Number(r.qty) || 0;
+  }
+
+  function modelRows(rows) {
+    var by = {};
+    rows.forEach(function (r) {
+      var f = r.fields || {};
+      var key = f.model || '—';
+      var g = by[key] || (by[key] = {
+        model: key, type: f.type || '', orders: 0, entered: '', left: '', openOut: false,
+        gone: 0, remaining: 0, cut: 0
+      });
+      g.orders += 1;
+      if (!g.type && f.type) g.type = f.type;
+      var inD = f.inDate || r.date || '';
+      var outD = f.outDate || '';
+      if (inD && (!g.entered || inD < g.entered)) g.entered = inD;
+      if (outD) { if (!g.left || outD > g.left) g.left = outD; g.gone += orderQtyOf(r); }
+      else if (inD) { g.openOut = true; g.remaining += orderQtyOf(r); }
+      g.cut += Number(f.cutQty) || 0;
+    });
+    return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) {
+      return a.model.localeCompare(b.model);
+    });
+  }
+
+  function renderModels() {
+    var page = $('page');
+    page.innerHTML = '<div id="modelsBody"><div class="note" style="padding:18px 0">' + esc(t('Loading')) + '</div></div>';
+    var scope = state.user && state.user.admin ? 'all' : 'mine';
+    api('/api/entries?scope=' + scope).then(function (data) {
+      var rows = data.entries || [];
+      state.entries = rows;
+      var list = modelRows(rows);
+      var body = $('modelsBody');
+      if (!body) return;
+      if (!list.length) {
+        body.innerHTML = '<div class="card pad">' + emptyCard(t('Nothing here yet'), t('Your entries will appear here as you add them.')) + '</div>';
+        return;
+      }
+      var head = '<tr><th>' + esc(t('Model')) + '</th><th>' + esc(t('Type')) + '</th>' +
+        '<th>' + esc(t('Entered sorting')) + '</th><th>' + esc(t('Left sorting')) + '</th>' +
+        '<th class="num">' + esc(t('Gone out')) + '</th>' +
+        '<th class="num">' + esc(t('Remaining in sorting')) + '</th>' +
+        '<th class="num">' + esc(t('Cut Qty')) + '</th>' +
+        '<th class="num">' + esc(t('Orders')) + '</th></tr>';
+      var tb = list.map(function (g) {
+        return '<tr>' +
+          '<td class="who">' + esc(g.model) + '</td>' +
+          '<td>' + esc(g.type) + '</td>' +
+          '<td>' + esc(g.entered ? formatDate(g.entered) : '—') + '</td>' +
+          '<td>' + esc(g.openOut || !g.left ? '—' : formatDate(g.left)) + '</td>' +
+          '<td class="num">' + esc(g.gone.toLocaleString('en-US')) + '</td>' +
+          '<td class="num">' + esc(g.remaining.toLocaleString('en-US')) + '</td>' +
+          '<td class="num muted">' + esc(g.cut.toLocaleString('en-US')) + '</td>' +
+          '<td class="num muted">' + esc(String(g.orders)) + '</td>' +
+          '</tr>';
+      }).join('');
+      body.innerHTML = '<section class="card pad rise">' +
+        '<div class="phead"><h2>' + esc(t('Models')) + '</h2><span class="sub">' + list.length + '</span></div>' +
+        '<div class="tbwrap"><table class="tb"><thead>' + head + '</thead><tbody>' + tb + '</tbody></table></div>' +
+        '</section>';
+      applyI18n(body);
+    }).catch(function (err) {
+      var body = $('modelsBody');
+      if (body) body.innerHTML = '<div class="gate-err">' + esc(err.message) + '</div>';
+      if (err.status === 401) leaveApp(err.message);
+    });
+  }
+
   /* ----------------------------------------------------------------- home */
+
 
   function renderHome() {
     var page = $('page');
