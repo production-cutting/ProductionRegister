@@ -3426,9 +3426,26 @@
 
     state.token = readToken();
     if (!state.token) return;
+
+    /* A refresh must not flash the sign-in card while the session is being
+       checked: the card and the terminal behind it are held back until the
+       answer is in, and only come back if the session is really gone. */
+    var gateCard = document.querySelector('#gate .gate-card');
+    var gateWin = document.getElementById('gateWin');
+    var held = [];
+    [gateCard, gateWin].forEach(function (el) {
+      if (!el) return;
+      held.push({ el: el, visibility: el.style.visibility });
+      el.style.visibility = 'hidden';
+    });
+    function showGateAgain() {
+      held.forEach(function (h) { h.el.style.visibility = h.visibility || ''; });
+    }
+
     api('/api/me').then(function (data) {
       enterApp(data.user);
     }).catch(function (err) {
+      showGateAgain();
       if (err.status === 401) saveToken(null);
     });
   }
