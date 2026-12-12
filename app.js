@@ -1655,6 +1655,10 @@
     var inV = sizes.map(function (s) { var v = inMap[String(s.size)]; return (v == null || v === '') ? null : Number(v); });
     var outV = sizes.map(function (s) { var v = outMap[String(s.size)]; return (v == null || v === '') ? null : Number(v); });
     var leftV = sizes.map(function (s, i) { return inV[i] == null ? null : inV[i] - (outV[i] || 0); });
+    /* the spreads he recorded on the order, and how many of them left sorting */
+    var spreadsIn = (Array.isArray(f.layings) ? f.layings.length : 0);
+    var spreadsOut = (f.sortOutSpreads == null || f.sortOutSpreads === '') ? null : Number(f.sortOutSpreads);
+    var spreadsLeft = spreadsOut == null ? spreadsIn : spreadsIn - spreadsOut;
     function sum(list) { return list.reduce(function (n, v) { return n + (v == null ? 0 : v); }, 0); }
     function line(label, vals, cls, inputs) {
       return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><th class="fulab">' + esc(t(label)) + '</th>' +
@@ -1682,8 +1686,15 @@
         ? '<div class="fgrid srtform">' +
             fldInput('srtOut', 'Sorting Out Date', 'text', isoToTyped(f.outDate || ''),
               'inputmode="numeric" placeholder="12-12-2026" autocomplete="off" spellcheck="false" maxlength="10"') +
+            fldInput('srtSpreads', 'Spreads that went out', 'number', f.sortOutSpreads == null ? '' : String(f.sortOutSpreads)) +
           '</div><span class="hint" id="srtNote"></span>'
         : '') +
+      '<div class="srtgrid">' +
+        '<div class="srtc"><em>' + esc(t('Spreads in')) + '</em><b>' + esc(String(spreadsIn)) + '</b></div>' +
+        '<div class="srtc"><em>' + esc(t('Spreads out')) + '</em><b>' +
+          (spreadsOut == null ? '<i class="fudash">—</i>' : esc(String(spreadsOut))) + '</b></div>' +
+        '<div class="srtc srtleft"><em>' + esc(t('Spreads left')) + '</em><b>' + esc(String(spreadsLeft)) + '</b></div>' +
+      '</div>' +
       (sizes.length
         ? '<div class="fuwrap"><table class="futab srtab"><thead><tr><th class="fulab">' + esc(t('Sorting')) + '</th>' +
             sizes.map(function (s) { return '<th>' + esc(s.size) + '</th>'; }).join('') +
@@ -1713,9 +1724,10 @@
       var v = String(el.value || '').trim();
       if (v !== '') out[el.getAttribute('data-size')] = v;
     });
+    var spreads = String(($('srtSpreads') || {}).value || '').trim();
     if (btn) btn.disabled = true;
     if (note) note.textContent = '';
-    api('/api/entries/' + r.id + '/sorting', { method: 'POST', body: { outDate: iso, out: out } })
+    api('/api/entries/' + r.id + '/sorting', { method: 'POST', body: { outDate: iso, out: out, outSpreads: spreads } })
       .then(function (data) {
         var entry = data && data.entry;
         var list = state.entries || [];
