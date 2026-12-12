@@ -1027,7 +1027,7 @@
     var iStatus = col(/^status$/i);
     var sizeCols = [];
     if (iLay >= 0 && iQty > iLay) {
-      for (var k = iLay + 1; k < iQty; k++) if (head[k]) sizeCols.push({ at: k, label: head[k] });
+      for (var k = iLay + 1; k < iQty; k++) if (head[k]) sizeCols.push({ at: k, label: head[k], raw: headRaw[k] });
     }
     function day(v) {
       if (v instanceof Date) {
@@ -1037,17 +1037,46 @@
       var iso = dateToISO(t);
       return iso || t;
     }
+    /* A laying is an adult spread or a kid spread by where its numbers start:
+       at XXS, XS or S it runs along the adult sizes, at 2XL or 7-8 it runs up
+       the lower sizes to 13-14. The column carries both labels; the laying
+       decides which one it is read with. */
+    function labelsOf(raw) {
+      var lines = String(raw == null ? '' : raw).split('\n')
+        .map(function (l) { return l.replace(/\s+/g, ' ').trim(); })
+        .filter(function (l) { return l !== ''; });
+      var adult = lines.length ? lines[0] : '';
+      var range = lines.length > 1 ? lines[lines.length - 1] : '';
+      if (lines.length === 1) { range = /^\d+\s*-\s*\d+$/.test(adult) ? adult : ''; adult = range ? '' : adult; }
+      return { adult: adult, range: range };
+    }
+    function kindOf(g, cols) {
+      for (var i = 0; i < cols.length; i++) {
+        var v = Number(g[cols[i].at]);
+        if (g[cols[i].at] !== '' && g[cols[i].at] != null && isFinite(v) && v > 0) {
+          var lab = labelsOf(cols[i].raw);
+          if (/^(XXS|XS|S)$/i.test(lab.adult)) return 'adult';
+          return 'kid';
+        }
+      }
+      return 'adult';
+    }
     var out = [];
     for (var r = headAt + 1; r < grid.length; r++) {
       var g = grid[r] || [];
       var po = iPo >= 0 ? String(g[iPo] == null ? '' : g[iPo]).trim() : '';
       var pc = iProj >= 0 ? String(g[iProj] == null ? '' : g[iProj]).trim() : '';
       if (!po && !pc) continue;
+      var kind = kindOf(g, sizeCols);
       var sizes = {};
       sizeCols.forEach(function (c) {
         var v = g[c.at];
         var n = Number(v);
-        if (v !== '' && v != null && isFinite(n) && n > 0) sizes[c.label] = String(Math.round(n));
+        if (v !== '' && v != null && isFinite(n) && n > 0) {
+          var lab = labelsOf(c.raw);
+          var shown = (kind === 'adult' ? (lab.adult || lab.range) : (lab.range || lab.adult));
+          sizes[shown] = String(Math.round(n));
+        }
       });
       out.push({
         po: po,
@@ -1058,6 +1087,7 @@
         sizes: sizes,
         qty: iQty >= 0 ? String(g[iQty] == null ? '' : g[iQty]).trim() : '',
         extra: {
+          kind: kind,
           type: iType >= 0 ? String(g[iType] == null ? '' : g[iType]).trim() : '',
           record_by: iRec >= 0 ? String(g[iRec] == null ? '' : g[iRec]).trim() : '',
           sv_name: iSv >= 0 ? String(g[iSv] == null ? '' : g[iSv]).trim() : '',
