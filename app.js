@@ -1070,6 +1070,42 @@
       }
       return 'adult';
     }
+    /* The block above his entry table: the project-color it belongs to, then
+       the 105% row and the Cutting row, per size, in the same columns. */
+    var plan = null;
+    (function () {
+      var project = '';
+      for (var r = 0; r < headAt; r++) {
+        var row = grid[r] || [];
+        for (var c = 0; c < row.length - 1; c++) {
+          var cell = String(row[c] == null ? '' : row[c]).replace(/\s+/g, ' ').trim();
+          if (/^percentage$/i.test(cell) && row[c + 1] != null && String(row[c + 1]).trim()) {
+            project = String(row[c + 1]).trim();
+          }
+        }
+      }
+      if (!project) return;
+      var sizes = {};
+      function put(label, key, v) {
+        var n = Number(v);
+        if (v === '' || v == null || !isFinite(n)) return;
+        sizes[label] = sizes[label] || {};
+        sizes[label][key] = String(v).trim();
+      }
+      for (var r2 = 0; r2 < headAt; r2++) {
+        var row2 = grid[r2] || [];
+        var lab = '';
+        for (var c2 = 0; c2 < row2.length; c2++) {
+          var t2 = String(row2[c2] == null ? '' : row2[c2]).replace(/\s+/g, ' ').trim();
+          if (t2) { lab = t2; break; }
+        }
+        var key = /^(1[.,]05|105\s*%?)$/.test(lab) ? 'p105' : (/^cutting/i.test(lab) ? 'cut' : '');
+        if (!key) continue;
+        sizeCols.forEach(function (sc) { put(sc.label, key, row2[sc.at]); });
+      }
+      if (Object.keys(sizes).length) plan = { project_color: project, sizes: sizes };
+    })();
+
     var out = [];
     for (var r = headAt + 1; r < grid.length; r++) {
       var g = grid[r] || [];
@@ -1102,7 +1138,7 @@
         },
       });
     }
-    return out;
+    return { rows: out, plan: plan };
   }
 
   function readSheetFile(file) {
@@ -1114,10 +1150,11 @@
         var wb = XLSX.read(new Uint8Array(reader.result), { type: 'array', cellDates: true, sheets: ['Daily'] });
         var name = (wb.SheetNames || [])[0];
         if (!name) { if (note) note.textContent = t('That sheet has no Daily tab on it.'); return; }
-        var rows = readSheetRows(wb.Sheets[name]);
+        var read = readSheetRows(wb.Sheets[name]);
+        var rows = read.rows || [];
         if (!rows.length) { if (note) note.textContent = t('No spreads were found on that sheet.'); return; }
         if (note) note.textContent = t('Loading') + ' ' + rows.length + '…';
-        uploadSheetRows(rows, file.name || 'sheet', note);
+        uploadSheetRows(rows, file.name || 'sheet', note, read.plan);
       } catch (err) {
         if (note) note.textContent = err.message || String(err);
       }
@@ -1126,7 +1163,7 @@
     reader.readAsArrayBuffer(file);
   }
 
-  function uploadSheetRows(rows, source, note) {
+  function uploadSheetRows(rows, source, note, plan) {
     var CHUNK = 400, at = 0, written = 0;
     function next() {
       var part = rows.slice(at, at + CHUNK);
@@ -1136,7 +1173,7 @@
         searchSpreads();
         return;
       }
-      api('/api/sheets/import', { method: 'POST', body: { source: source, rows: part } })
+      api('/api/sheets/import', { method: 'POST', body: { source: source, rows: part, plan: at === 0 ? plan : null } })
         .then(function (d) {
           written += (d && d.written) || part.length;
           at += CHUNK;
@@ -1171,11 +1208,19 @@
       if (!pos.length) { box.innerHTML = '<div class="note">' + esc(t('No spreads found for that PO.')) + '</div>'; return; }
       box.innerHTML = pos.map(function (p, pi) {
         var spreads = p.spreads || [];
+        var plan = p.plan || null;
+        function planLine(label, key) {
+          if (!plan || !plan.sizes) return '';
+          var bits = Object.keys(plan.sizes).filter(function (k) { return plan.sizes[k] && plan.sizes[k][key]; })
+            .map(function (k) { return esc(k) + ' ' + esc(String(plan.sizes[k][key])); });
+          return bits.length ? '<div class="shplanrow"><em>' + esc(label) + '</em>' + bits.join(' · ') + '</div>' : '';
+        }
         return '<div class="shpos">' +
           '<div class="shph"><b>' + esc(t('Po No')) + ' ' + esc(p.po || '') + '</b>' +
             (p.project_color ? '<span>' + esc(p.project_color) + '</span>' : '') +
             '<span class="shcount">' + spreads.length + ' ' + esc(t('spreads')) + '</span>' +
             '<button class="btn" type="button" data-usepos="' + pi + '">' + esc(t('Use these spreads')) + '</button></div>' +
+          planLine(t('105%'), 'p105') + planLine(t('Cutting'), 'cut') +
           '<div class="shlist">' + spreads.map(function (s) {
             var sz = Object.keys(s.sizes || {}).map(function (k) { return k + ' ' + s.sizes[k]; }).join(' · ');
             return '<div class="shspread"><b>' + esc(t('Laying No')) + ' ' + esc(String(s.laying_no || '')) + '</b>' +
@@ -1258,6 +1303,25 @@
       var batches = spreads.map(function (s) { return String(s.batch == null ? '' : s.batch).trim(); })
         .filter(function (b) { return b !== ''; });
       if (batches.length) $('fBatch').value = batches.join(', ');
+    }
+    /* the block's own two rows, onto the sizes he picked, by the same matching */
+    var plan = p.plan || null;
+    if (plan && plan.sizes) {
+      ['order', 'cut'].forEach(function (kind) {
+        var block = document.querySelector('.laying[data-kind="' + kind + '"]');
+        if (!block) return;
+        var key = kind === 'order' ? 'p105' : 'cut';
+        picked.forEach(function (size) {
+          var label = null;
+          Object.keys(plan.sizes).forEach(function (k) {
+            if (label == null && plan.sizes[k] && plan.sizes[k][key] && sheetSizeMatch(size, k)) label = k;
+          });
+          if (label == null) return;
+          var inp = block.querySelector('.szpick[data-size="' + size.replace(/"/g, '') + '"] .szqty');
+          if (inp) { inp.value = String(plan.sizes[label][key]); inp.dispatchEvent(new Event('input', { bubbles: true })); }
+        });
+      });
+      syncTotals();
     }
     rows = spreads.length;
     var goneAll = [], goneSome = [];
