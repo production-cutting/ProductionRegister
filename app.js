@@ -19,10 +19,11 @@
      the small sizes. A custom size covers anything the sheet has no column for. */
   /* the size on its own: the little range that used to sit under each adult
      chip is gone, and the kids' sizes are numbers already, so they stay */
-  var SIZE_ADULTS = ['XXS', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', '6XL'];
-  /* the kid sizes are written the way his sheet writes them, with a dash */
-  var SIZE_KIDS = ['1-2', '2-3', '3-4', '4-5', '5-6', '6-7', '7-8', '8-9', '9-10',
-    '10-11', '11-12', '12-13', '13-14', '14-15'];
+  var SIZE_ADULTS = ['XXS 1-2', 'XS 2-3', 'S 3-4', 'M 4-5', 'L 5-6', 'XL 6-7'];
+  /* the sizes are labelled with his sheet's own column headers, word for word,
+     so a size on the site and a column on the sheet always read the same */
+  var SIZE_KIDS = ['2XL 7-8', '3XL 8-9', '4XL 9-10', '5XL 10-11', '6XL 11-12',
+    '12-13', '13-14', '9-12 14-15'];
   var SIZES = SIZE_ADULTS.concat(SIZE_KIDS);
 
   var state = {
