@@ -1181,13 +1181,24 @@
      number of the sheet's column that carries it: pick L and the L 5-6 column
      lands on L, pick 5-6 and the same column lands on 5-6. Nothing is chosen
      for him and no size appears that he did not pick. */
+  /* A picked size and a sheet column are the same size when their labels read
+     the same once the separators are set aside: the site writes the kid sizes
+     2/3 where the sheet writes 2-3, and a column carries two labels (M and 4-5)
+     so either of them names it. */
+  function normSize(v) {
+    return String(v == null ? '' : v).replace(/\s+/g, '').replace(/\//g, '-').toLowerCase();
+  }
+
   function sheetSizeMatch(picked, label) {
+    var want = normSize(picked);
+    if (!want) return false;
     var text = String(label == null ? '' : label).replace(/\s+/g, ' ').trim();
-    if (text === picked) return true;
+    if (!text) return false;
+    if (normSize(text) === want) return true;
     var parts = text.split(' ');
-    var adult = parts.length > 1 ? parts[0] : (/^\d+\s*-\s*\d+$/.test(text) ? '' : text);
-    var range = parts.length > 1 ? parts[parts.length - 1] : (/^\d+\s*-\s*\d+$/.test(text) ? text : '');
-    return picked === adult || picked === range;
+    if (normSize(parts[0]) === want) return true;
+    if (parts.length > 1 && normSize(parts[parts.length - 1]) === want) return true;
+    return false;
   }
 
   function useSheetSpreads(p) {
@@ -1200,7 +1211,7 @@
       return;
     }
     if (box) box.innerHTML = '';
-    var filled = 0, missed = 0;
+    var filled = 0, missed = {}, rows = 0;
     spreads.forEach(function (s, i) {
       addLaying();
       var block = box.lastElementChild;
@@ -1216,13 +1227,25 @@
           inp.value = String(sizes[label]);
           inp.dispatchEvent(new Event('input', { bubbles: true }));
           filled++;
-        } else if (inp && inp.value === '') {
-          missed++;
+        } else {
+          missed[size] = (missed[size] || 0) + 1;
         }
       });
     });
     syncSizeRows();
     syncTotals();
+    rows = spreads.length;
+    var gone = Object.keys(missed);
+    var note = $('sheetNote');
+    if (note) {
+      if (!filled) {
+        note.textContent = t('None of the sizes you picked are on this PO in the sheet. Pick the sizes the sheet has, or type the numbers yourself.');
+      } else if (gone.length) {
+        note.textContent = t('The sheet has no column for') + ' ' + gone.join(', ') + ' ' + t('on this PO, so those boxes are left for you to type.');
+      } else {
+        note.textContent = t('Sheet loaded') + ' · ' + filled + ' ' + t('numbers put in') + ' · ' + rows + ' ' + t('spreads');
+      }
+    }
     toast(filled ? t('Spreads put on the order') : t('No sheet numbers for the sizes you picked.'));
   }
 
