@@ -1918,6 +1918,11 @@
         '<span class="sub">' + esc(t('What came in, what went out, and what is left in sorting, size by size.')) +
           (f.outDate ? ' · ' + esc(t('Sorting Out Date')) + ' ' + esc(isoToTyped(f.outDate)) : '') + '</span>' +
         '<div class="spacer"></div>' +
+        '<button class="btn srtprint" type="button" id="srtPrint">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+            '<path d="M7 9V4h10v5"/><path d="M7 18H5.5A1.5 1.5 0 0 1 4 16.5v-5A1.5 1.5 0 0 1 5.5 10h13a1.5 1.5 0 0 1 1.5 1.5v5A1.5 1.5 0 0 1 18.5 18H17"/>' +
+            '<path d="M7 14h10v6H7z"/></svg>' +
+          '<span>' + esc(t('Print')) + '</span></button>' +
         (editing
           ? '<button class="btn pri" type="button" id="srtSave">' + esc(t('Save')) + '</button>' +
             '<button class="btn" type="button" id="srtCancel">' + esc(t('Cancel')) + '</button>'
@@ -1949,9 +1954,34 @@
   }
 
   function wireSorting(r) {
+    if ($('srtPrint')) $('srtPrint').addEventListener('click', function () { printSorting(r); });
     if ($('srtEdit')) $('srtEdit').addEventListener('click', function () { state.srtEdit = r.id; renderOrder(); });
     if ($('srtCancel')) $('srtCancel').addEventListener('click', function () { state.srtEdit = null; renderOrder(); });
     if ($('srtSave')) $('srtSave').addEventListener('click', function () { saveSorting(r); });
+  }
+
+  /* The sorting block printed on its own, in the site's own colours: the sheet
+     is a copy of the block with the print styles keeping the dark background. */
+  function printSorting(r) {
+    var live = document.querySelector('#page .srt');
+    var sheet = $('srtSheet');
+    if (!live || !sheet) return;
+    var copy = live.cloneNode(true);
+    Array.prototype.forEach.call(copy.querySelectorAll('.phead .btn'), function (b) { b.remove(); });
+    Array.prototype.forEach.call(copy.querySelectorAll('.hint'), function (b) { b.remove(); });
+    sheet.innerHTML = '';
+    sheet.appendChild(copy);
+    document.body.classList.add('printing-srt');
+    var done = function () {
+      document.body.classList.remove('printing-srt');
+      sheet.innerHTML = '';
+      window.removeEventListener('afterprint', done);
+    };
+    window.addEventListener('afterprint', done);
+    setTimeout(function () {
+      window.print();
+      setTimeout(done, 800);
+    }, 60);
   }
 
   function saveSorting(r) {
