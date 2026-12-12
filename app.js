@@ -1215,10 +1215,12 @@
       box.innerHTML = pos.map(function (p, pi) {
         var spreads = p.spreads || [];
         var plan = p.plan || null;
+        function planSizes(pl) { return pl ? (pl.sizes || pl) : null; }
         function planLine(label, key) {
-          if (!plan || !plan.sizes) return '';
-          var bits = Object.keys(plan.sizes).filter(function (k) { return plan.sizes[k] && plan.sizes[k][key]; })
-            .map(function (k) { return esc(k) + ' ' + esc(String(plan.sizes[k][key])); });
+          var sz = planSizes(plan);
+          if (!sz) return '';
+          var bits = Object.keys(sz).filter(function (k) { return sz[k] && sz[k][key]; })
+            .map(function (k) { return esc(k) + ' ' + esc(String(sz[k][key])); });
           return bits.length ? '<div class="shplanrow"><em>' + esc(label) + '</em>' + bits.join(' · ') + '</div>' : '';
         }
         return '<div class="shpos">' +
@@ -1312,19 +1314,20 @@
     }
     /* the block's own two rows, onto the sizes he picked, by the same matching */
     var plan = p.plan || null;
-    if (plan && plan.sizes) {
+    var planSz = plan ? (plan.sizes || plan) : null;
+    if (planSz) {
       ['order', 'cut'].forEach(function (kind) {
         var block = document.querySelector('.laying[data-kind="' + kind + '"]');
         if (!block) return;
         var key = kind === 'order' ? 'p105' : 'cut';
         picked.forEach(function (size) {
           var label = null;
-          Object.keys(plan.sizes).forEach(function (k) {
-            if (label == null && plan.sizes[k] && plan.sizes[k][key] && sheetSizeMatch(size, k)) label = k;
+          Object.keys(planSz).forEach(function (k) {
+            if (label == null && planSz[k] && planSz[k][key] && sheetSizeMatch(size, k)) label = k;
           });
           if (label == null) return;
           var inp = block.querySelector('.szpick[data-size="' + size.replace(/"/g, '') + '"] .szqty');
-          if (inp) { inp.value = String(plan.sizes[label][key]); inp.dispatchEvent(new Event('input', { bubbles: true })); }
+          if (inp) { inp.value = String(planSz[label][key]); inp.dispatchEvent(new Event('input', { bubbles: true })); }
         });
       });
       syncTotals();
