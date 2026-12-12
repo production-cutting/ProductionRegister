@@ -1095,11 +1095,16 @@
       }
       for (var r2 = 0; r2 < headAt; r2++) {
         var row2 = grid[r2] || [];
-        var lab = '';
+        /* the row's name is its first cell that carries words, not the
+           stray 0s sitting to the left of "Cutting" */
+        var lab = '', first = '';
         for (var c2 = 0; c2 < row2.length; c2++) {
           var t2 = String(row2[c2] == null ? '' : row2[c2]).replace(/\s+/g, ' ').trim();
-          if (t2) { lab = t2; break; }
+          if (!t2) continue;
+          if (!first) first = t2;
+          if (!/^[-+]?[\d.,]+$/.test(t2)) { lab = t2; break; }
         }
+        if (!lab) lab = first;
         var key = /^(1[.,]05|105\s*%?)$/.test(lab) ? 'p105' : (/^cutting/i.test(lab) ? 'cut' : '');
         if (!key) continue;
         sizeCols.forEach(function (sc) { put(sc.label, key, row2[sc.at]); });
