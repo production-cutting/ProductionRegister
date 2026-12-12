@@ -1273,6 +1273,102 @@
     toast(filled ? t('Spreads put on the order') : t('No sheet numbers for the sizes you picked.'));
   }
 
+  /* --------------------------------------------------------- editing an order
+     A saved order reopened on the same form: its layings come back with their
+     numbers, he can change them, take one out or add a fresh one, and the save
+     writes over the same order instead of making a second one. */
+  function startEditEntry(id) {
+    state.editId = Number(id);
+    if (location.hash !== '#entry') location.hash = '#entry';
+    else setView('entry');
+  }
+
+  function fillSizeBlock(kind, list) {
+    var block = document.querySelector('.laying[data-kind="' + kind + '"]');
+    if (!block) return;
+    (list || []).forEach(function (x) {
+      var inp = block.querySelector('.szpick[data-size="' + String(x.size).replace(/"/g, '') + '"] .szqty');
+      if (inp) { inp.value = String(x.qty); inp.dispatchEvent(new Event('input', { bubbles: true })); }
+    });
+  }
+
+  function prefillEntry(id) {
+    var r = orderById(id);
+    if (!r) { state.editId = null; return; }
+    var f = r.fields || {};
+    function set(elId, v) { var el = $(elId); if (el && v != null && v !== '') el.value = v; }
+    set('fCustomer', f.customer);
+    set('fPo', f.po);
+    set('fModel', f.model);
+    set('fColour', f.colour);
+    set('fBatch', f.batch);
+    set('fIn', isoToTyped(f.inDate || r.date));
+    set('fOut', isoToTyped(f.outDate || ''));
+    set('fRibana', f.ribana);
+    set('fSuprem', f.suprem);
+    if (f.type) pickType(f.type);
+
+    /* every size the order carries is picked again, so its rows come back */
+    var wanted = [];
+    function add(label) { var l = String(label == null ? '' : label); if (l && wanted.indexOf(l) < 0) wanted.push(l); }
+    (f.layings || []).forEach(function (l) { (l.sizes || []).forEach(function (x) { add(x.size); }); });
+    (f.orderSizes || []).forEach(function (x) { add(x.size); });
+    (f.cutSizes || []).forEach(function (x) { add(x.size); });
+    var master = $('szMaster');
+    if (master) wanted.forEach(function (label) {
+      var chip = master.querySelector('.chipbtn[data-size="' + label.replace(/"/g, '') + '"]');
+      if (!chip) {
+        var chips = master.querySelector('.chips');
+        chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'chipbtn';
+        chip.setAttribute('data-size', label);
+        chip.innerHTML = '<b>' + esc(label) + '</b>';
+        chips.appendChild(chip);
+      }
+      if (!chip.classList.contains('on')) chip.click();
+    });
+
+    var box = $('layings');
+    if (box) box.innerHTML = '';
+    (f.layings || []).forEach(function (l) {
+      addLaying();
+      var block = box.lastElementChild;
+      if (!block) return;
+      var lno = block.querySelector('.lno');
+      if (lno && l.no) lno.value = l.no;
+      (l.sizes || []).forEach(function (x) {
+        var inp = block.querySelector('.szpick[data-size="' + String(x.size).replace(/"/g, '') + '"] .szqty');
+        if (inp) { inp.value = String(x.qty); inp.dispatchEvent(new Event('input', { bubbles: true })); }
+      });
+    });
+    if (!(f.layings || []).length) addLaying();
+    syncSizeRows();
+    fillSizeBlock('order', f.orderSizes);
+    fillSizeBlock('cut', f.cutSizes);
+    syncTotals();
+
+    var head = document.querySelector('#entryForm .phead h2');
+    if (head) head.textContent = t('Edit order');
+    var btn = $('saveEntry');
+    if (btn) btn.textContent = t('Save changes');
+    var save = document.querySelector('.szsave');
+    if (save && !$('cancelEdit')) {
+      var back = document.createElement('button');
+      back.type = 'button';
+      back.className = 'btn';
+      back.id = 'cancelEdit';
+      back.textContent = t('Cancel');
+      back.addEventListener('click', function () {
+        var backId = state.editId;
+        state.editId = null;
+        if (backId) location.hash = '#order-' + backId;
+        else location.hash = '#orders';
+      });
+      save.appendChild(back);
+    }
+  }
+
   function renderEntry() {
     var page = $('page');
     var today = todayISO();
@@ -1280,7 +1376,7 @@
 
     page.innerHTML =
       '<form class="card pad rise entryform" id="entryForm" novalidate autocomplete="off">' +
-        '<div class="phead"><h2>' + esc(t('Add order')) + '</h2></div>' +
+        '<div class="phead"><h2>' + esc(state.editId ? t('Edit order') : t('Add order')) + '</h2></div>' +
 
         '<label class="fld"><span>' + esc(t('Customer')) + '</span>' +
           '<input id="fCustomer" type="text" placeholder="' + esc(t('Customer')) + '"></label>' +
@@ -1347,6 +1443,7 @@
     syncTotals();
     loadModelNames();
     wireSheet();
+    if (state.editId) prefillEntry(state.editId);
 
     $('fModel').addEventListener('input', function () { modelHint(); });
     $('fModel').addEventListener('change', function () {
@@ -1655,13 +1752,24 @@
     var btn = $('saveEntry');
     btn.disabled = true;
     note.textContent = '';
-    api('/api/entries', {
+    var editing = state.editId;
+    var url = editing ? '/api/entries/' + editing + '/update' : '/api/entries';
+    api(url, {
       method: 'POST',
       body: { date: fields.inDate || todayISO(), qty: qty, fields: fields }
-    }).then(function () {
+    }).then(function (data) {
       toast(t('Saved'));
-      if (location.hash !== '#orders') location.hash = '#orders';
-      else setView('orders');
+      var entry = data && data.entry;
+      var list = state.entries || [];
+      if (entry) {
+        var found = false;
+        for (var i = 0; i < list.length; i++) if (Number(list[i].id) === Number(entry.id)) { list[i] = entry; found = true; }
+        if (!found) list.unshift(entry);
+      }
+      state.editId = null;
+      var go = editing ? '#order-' + editing : '#orders';
+      if (location.hash !== go) location.hash = go;
+      else setView(editing ? 'order-' + editing : 'orders');
     }).catch(function (err) {
       btn.disabled = false;
       if (err.code === 'laying_taken') {
@@ -2143,6 +2251,7 @@
     page.innerHTML =
       '<div class="ocard-head rise">' +
         '<button class="btn" type="button" id="ordBack">' + esc(t('Back')) + '</button>' +
+        (may('edit') ? '<button class="btn" type="button" id="ordEdit">' + esc(t('Edit the order')) + '</button>' : '') +
         '<div class="ocard-title"><b>' + esc(f.po || '—') + '</b>' +
           '<span>' + esc(f.model || '') + (f.colour ? ' · ' + esc(f.colour) : '') + (f.type ? ' · ' + esc(t(f.type)) : '') + '</span></div>' +
       '</div>' +
@@ -2190,6 +2299,7 @@
     applyI18n(page);
 
     if ($('ordBack')) $('ordBack').addEventListener('click', function () { location.hash = '#orders'; });
+    if ($('ordEdit')) $('ordEdit').addEventListener('click', function () { startEditEntry(r.id); });
     if ($('fuEdit')) $('fuEdit').addEventListener('click', function () { state.fuEdit = r.id; renderOrder(); });
     if ($('fuCancel')) $('fuCancel').addEventListener('click', function () { state.fuEdit = null; renderOrder(); });
     if ($('fuSave')) $('fuSave').addEventListener('click', function () { saveFollowup(r); });
