@@ -1090,7 +1090,8 @@
         var n = Number(v);
         if (v === '' || v == null || !isFinite(n)) return;
         sizes[label] = sizes[label] || {};
-        sizes[label][key] = String(v).trim();
+        /* his own figure as the sheet holds it, minus floating-point noise */
+        sizes[label][key] = String(Math.round(n * 100) / 100);
       }
       for (var r2 = 0; r2 < headAt; r2++) {
         var row2 = grid[r2] || [];
