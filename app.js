@@ -991,10 +991,13 @@
     var po = $('sheetPo');
     if (po) {
       var timer = null;
-      po.addEventListener('input', function () {
+      var again = function () {
         if (timer) clearTimeout(timer);
         timer = setTimeout(searchSpreads, 220);
-      });
+      };
+      po.addEventListener('input', again);
+      po.addEventListener('change', again);
+      po.addEventListener('focus', again);
     }
   }
 
@@ -1152,6 +1155,14 @@
     if (!digits) { box.innerHTML = ''; return; }
     api('/api/sheets/spreads?po=' + encodeURIComponent(digits)).then(function (d) {
       var pos = (d && d.pos) || [];
+      /* a search that comes back empty on a fresh page asks once more before
+         saying there is nothing */
+      if (!pos.length && !state.sheetRetry) {
+        state.sheetRetry = true;
+        setTimeout(function () { state.sheetRetry = false; searchSpreads(); }, 450);
+        return;
+      }
+      state.sheetRetry = false;
       if (!pos.length) { box.innerHTML = '<div class="note">' + esc(t('No spreads found for that PO.')) + '</div>'; return; }
       box.innerHTML = pos.map(function (p, pi) {
         var spreads = p.spreads || [];
