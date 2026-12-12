@@ -973,7 +973,7 @@
       '</div>' +
       '<label class="fld"><span>' + esc(t('Last digits of the PO')) + '</span>' +
         '<input id="sheetPo" type="text" inputmode="numeric" autocomplete="off" placeholder="9090" maxlength="12">' +
-        '<span class="hint">' + esc(t('Type the last digits and the spreads come up.')) + '</span></label>' +
+        '<span class="hint">' + esc(t('Pick the sizes first, then find the PO here.')) + '</span></label>' +
       '<div id="sheetResults"></div>' +
     '</section>';
   }
@@ -1072,11 +1072,7 @@
       sizeCols.forEach(function (c) {
         var v = g[c.at];
         var n = Number(v);
-        if (v !== '' && v != null && isFinite(n) && n > 0) {
-          var lab = labelsOf(c.raw);
-          var shown = (kind === 'adult' ? (lab.adult || lab.range) : (lab.range || lab.adult));
-          sizes[shown] = String(Math.round(n));
-        }
+        if (v !== '' && v != null && isFinite(n) && n > 0) sizes[c.label] = String(Math.round(n));
       });
       out.push({
         po: po,
@@ -1180,35 +1176,54 @@
     }).catch(function (err) { box.innerHTML = '<div class="gate-err">' + esc(err.message) + '</div>'; });
   }
 
-  /* One tap: the PO goes in and one laying per sheet laying arrives, numbered
-     the sheet's way, with what the sheet read for it written underneath. The
-     sizes are not picked for him and no number is filled in: he picks the sizes
-     in the Sizes card and types the numbers, with the sheet's reading in front
-     of him to confirm against. */
+  /* The sizes are picked by hand first; then a PO is found and the sheet's
+     numbers are laid onto the sizes he picked. Whatever size he chose takes the
+     number of the sheet's column that carries it: pick L and the L 5-6 column
+     lands on L, pick 5-6 and the same column lands on 5-6. Nothing is chosen
+     for him and no size appears that he did not pick. */
+  function sheetSizeMatch(picked, label) {
+    var text = String(label == null ? '' : label).replace(/\s+/g, ' ').trim();
+    if (text === picked) return true;
+    var parts = text.split(' ');
+    var adult = parts.length > 1 ? parts[0] : (/^\d+\s*-\s*\d+$/.test(text) ? '' : text);
+    var range = parts.length > 1 ? parts[parts.length - 1] : (/^\d+\s*-\s*\d+$/.test(text) ? text : '');
+    return picked === adult || picked === range;
+  }
+
   function useSheetSpreads(p) {
     if ($('fPo') && p.po) $('fPo').value = p.po;
+    var picked = chosenSizes();
     var spreads = p.spreads || [];
     var box = $('layings');
+    if (!picked.length) {
+      toast(t('Pick the sizes first, then the sheet fills the numbers in.'));
+      return;
+    }
     if (box) box.innerHTML = '';
+    var filled = 0, missed = 0;
     spreads.forEach(function (s, i) {
       addLaying();
       var block = box.lastElementChild;
       if (!block) return;
       var lno = block.querySelector('.lno');
       if (lno) lno.value = s.laying_no || String(i + 1);
-      var read = Object.keys(s.sizes || {}).map(function (k) { return k + ' ' + s.sizes[k]; }).join(' \u00b7 ');
-      var line = document.createElement('p');
-      line.className = 'sheetread';
-      line.innerHTML = '<b>' + esc(t('Read from the sheet')) + '</b> ' +
-        (read ? esc(read) : esc(t('no sizes on this laying'))) +
-        (s.qty ? ' \u00b7 ' + esc(t('Quantity')) + ' ' + esc(String(s.qty)) : '');
-      var err = block.querySelector('.lnoerr');
-      if (err && err.parentNode === block) block.insertBefore(line, err);
-      else block.appendChild(line);
+      var sizes = s.sizes || {};
+      picked.forEach(function (size) {
+        var label = null;
+        Object.keys(sizes).forEach(function (k) { if (label == null && sheetSizeMatch(size, k)) label = k; });
+        var inp = block.querySelector('.szpick[data-size="' + size.replace(/"/g, '') + '"] .szqty');
+        if (label != null && inp) {
+          inp.value = String(sizes[label]);
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          filled++;
+        } else if (inp && inp.value === '') {
+          missed++;
+        }
+      });
     });
     syncSizeRows();
     syncTotals();
-    toast(t('Spreads put on the order'));
+    toast(filled ? t('Spreads put on the order') : t('No sheet numbers for the sizes you picked.'));
   }
 
   function renderEntry() {
