@@ -1443,7 +1443,6 @@
     syncTotals();
     loadModelNames();
     wireSheet();
-    if (state.editId) prefillEntry(state.editId);
 
     $('fModel').addEventListener('input', function () { modelHint(); });
     $('fModel').addEventListener('change', function () {
@@ -1472,6 +1471,9 @@
       box.addEventListener('input', syncTotals);
     });
     $('entryForm').addEventListener('submit', saveEntry);
+    /* the form is wired before an order is put back into it, so the size card
+       answers the clicks that fill it */
+    if (state.editId) prefillEntry(state.editId);
   }
 
   /* The server refuses a laying number that another model record already holds.
