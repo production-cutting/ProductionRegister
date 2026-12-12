@@ -976,6 +976,9 @@
       '<label class="fld"><span>' + esc(t('Last digits of the PO')) + '</span>' +
         '<input id="sheetPo" type="text" inputmode="numeric" autocomplete="off" placeholder="9090" maxlength="12">' +
         '<span class="hint">' + esc(t('Pick the sizes first, then find the PO here.')) + '</span></label>' +
+      '<label class="fld"><span>' + esc(t('Laying No')) + '</span>' +
+        '<input id="sheetLay" type="text" inputmode="numeric" autocomplete="off" placeholder="1" maxlength="6">' +
+        '<span class="hint">' + esc(t('Add the laying number to bring one laying only.')) + '</span></label>' +
       '<div id="sheetResults"></div>' +
     '</section>';
   }
@@ -988,17 +991,18 @@
       readSheetFile(f);
       file.value = '';
     });
-    var po = $('sheetPo');
-    if (po) {
-      var timer = null;
-      var again = function () {
-        if (timer) clearTimeout(timer);
-        timer = setTimeout(searchSpreads, 220);
-      };
-      po.addEventListener('input', again);
-      po.addEventListener('change', again);
-      po.addEventListener('focus', again);
-    }
+    var timer = null;
+    var again = function () {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(searchSpreads, 220);
+    };
+    ['sheetPo', 'sheetLay'].forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      el.addEventListener('input', again);
+      el.addEventListener('change', again);
+      el.addEventListener('focus', again);
+    });
   }
 
   /* the sheet's own columns are read by their names: the sizes are the columns
@@ -1152,8 +1156,9 @@
     var inp = $('sheetPo');
     if (!box || !inp) return;
     var digits = String(inp.value || '').replace(/\D/g, '');
+    var lay = String(($('sheetLay') || {}).value || '').replace(/\D/g, '');
     if (!digits) { box.innerHTML = ''; return; }
-    api('/api/sheets/spreads?po=' + encodeURIComponent(digits)).then(function (d) {
+    api('/api/sheets/spreads?po=' + encodeURIComponent(digits) + (lay ? '&laying=' + encodeURIComponent(lay) : '')).then(function (d) {
       var pos = (d && d.pos) || [];
       /* a search that comes back empty on a fresh page asks once more before
          saying there is nothing */
@@ -1174,6 +1179,7 @@
           '<div class="shlist">' + spreads.map(function (s) {
             var sz = Object.keys(s.sizes || {}).map(function (k) { return k + ' ' + s.sizes[k]; }).join(' · ');
             return '<div class="shspread"><b>' + esc(t('Laying No')) + ' ' + esc(String(s.laying_no || '')) + '</b>' +
+              (s.batch ? '<span class="shbatch">' + esc(t('BATCH')) + ' ' + esc(String(s.batch)) + '</span>' : '') +
               (sz ? '<span>' + esc(sz) + '</span>' : '') +
               (s.qty ? '<i>' + esc(t('Quantity')) + ' ' + esc(String(s.qty)) + '</i>' : '') + '</div>';
           }).join('') + '</div>' +
