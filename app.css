@@ -717,3 +717,8 @@ html[data-theme="light"] { --line2: #cec6b6; --soft: #f8f3e9; }
 .fup em { font-style: normal; font-size: var(--fs-10); letter-spacing: .09em; text-transform: uppercase;
   color: color-mix(in srgb, var(--tx) 70%, var(--bg)); }
 .fup b { font-size: var(--fs-12); font-weight: 700; color: var(--tx); font-variant-numeric: tabular-nums; }
+
+/* the one place the sizes are picked, and the rows it fills everywhere */
+.szmaster .chips { margin-bottom: 2px; }
+.szpick.nox { grid-template-columns: minmax(0, 1fr) 130px; }
+@media (max-width: 560px) { .szpick.nox { grid-template-columns: minmax(0, 1fr) 96px; } }
