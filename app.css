@@ -741,3 +741,16 @@ html[data-theme="light"] { --line2: #cec6b6; --soft: #f8f3e9; }
 .srtab .srtleft th, .srtab .srtleft td { font-weight: 700; }
 .srtab .srtout td { color: var(--tx); }
 .srtform { margin-bottom: 8px; }
+
+/* the sheet's spreads: upload, then find a PO by its last digits */
+.sheetrow { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.filebtn { cursor: pointer; }
+.shpos { border: 1px solid var(--line); border-radius: calc(12px * var(--rk)); padding: 10px 12px; margin-bottom: 10px; background: var(--panel); }
+.shph { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.shph b { font-size: 14px; }
+.shph span { font-size: var(--fs-12); color: var(--dim); }
+.shcount { margin-inline-start: auto; }
+.shlist { display: flex; flex-direction: column; gap: 4px; }
+.shspread { display: flex; gap: 10px; flex-wrap: wrap; font-size: var(--fs-12); color: var(--dim); }
+.shspread b { color: var(--tx); font-weight: 600; }
+.shspread i { font-style: normal; }
