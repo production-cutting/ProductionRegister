@@ -1010,7 +1010,23 @@
       if (headAt >= 0) break;
     }
     if (headAt < 0) return [];
-    var head = (grid[headAt] || []).map(function (c) { return String(c == null ? '' : c).replace(/\s+/g, ' ').trim(); });
+    var headRaw = (grid[headAt] || []).map(function (c) { return String(c == null ? '' : c).replace(/\r/g, '').trim(); });
+    var head = headRaw.map(function (c) { return c.replace(/\s+/g, ' ').trim(); });
+    /* A size column is read by its own label. The numbered adult sizes past XL
+       sit on range-headed columns in his sheet, and those columns are the lower
+       sizes: they keep their own range and are never read as 2XL to 6XL. */
+    function sizeLabel(raw) {
+      var lines = String(raw == null ? '' : raw).split('\n')
+        .map(function (l) { return l.replace(/\s+/g, ' ').trim(); })
+        .filter(function (l) { return l !== ''; });
+      if (!lines.length) return '';
+      if (lines.length === 1) return lines[0];
+      var first = lines[0], last = lines[lines.length - 1];
+      var isRange = function (v) { return /^\d+\s*-\s*\d+$/.test(v); };
+      if (isRange(last) && /^(2XL|3XL|4XL|5XL|6XL)$/i.test(first)) return last;
+      if (isRange(last) && isRange(first)) return last;
+      return first;
+    }
     function col(re) { for (var k = 0; k < head.length; k++) if (re.test(head[k])) return k; return -1; }
     var iPo = col(/^po\s*(no|number)?$/i);
     var iProj = col(/^project[\s-]*colou?r$/i);
@@ -1026,7 +1042,7 @@
     var iStatus = col(/^status$/i);
     var sizeCols = [];
     if (iLay >= 0 && iQty > iLay) {
-      for (var k = iLay + 1; k < iQty; k++) if (head[k]) sizeCols.push({ at: k, label: head[k] });
+      for (var k = iLay + 1; k < iQty; k++) if (head[k]) sizeCols.push({ at: k, label: sizeLabel(headRaw[k]) });
     }
     function day(v) {
       if (v instanceof Date) {
@@ -1157,21 +1173,21 @@
     var wanted = [];
     spreads.forEach(function (s) {
       Object.keys(s.sizes || {}).forEach(function (k) {
-        var base = String(k).split(' ')[0];
-        if (wanted.indexOf(base) < 0) wanted.push(base);
+        var label = String(k);
+        if (wanted.indexOf(label) < 0) wanted.push(label);
       });
     });
     var master = $('szMaster');
     if (master) {
-      wanted.forEach(function (base) {
-        var chipBtn = master.querySelector('.chipbtn[data-size="' + base.replace(/"/g, '') + '"]');
+      wanted.forEach(function (label) {
+        var chipBtn = master.querySelector('.chipbtn[data-size="' + label.replace(/"/g, '') + '"]');
         if (!chipBtn) {
           var chips = master.querySelector('.chips');
           chipBtn = document.createElement('button');
           chipBtn.type = 'button';
           chipBtn.className = 'chipbtn';
-          chipBtn.setAttribute('data-size', base);
-          chipBtn.innerHTML = '<b>' + esc(base) + '</b>';
+          chipBtn.setAttribute('data-size', label);
+          chipBtn.innerHTML = '<b>' + esc(label) + '</b>';
           chips.appendChild(chipBtn);
         }
         if (!chipBtn.classList.contains('on')) chipBtn.click();
@@ -1186,8 +1202,8 @@
       var lno = block.querySelector('.lno');
       if (lno) lno.value = s.laying_no || String(i + 1);
       Object.keys(s.sizes || {}).forEach(function (k) {
-        var base = String(k).split(' ')[0];
-        var inp = block.querySelector('.szpick[data-size="' + base.replace(/"/g, '') + '"] .szqty');
+        var label = String(k);
+        var inp = block.querySelector('.szpick[data-size="' + label.replace(/"/g, '') + '"] .szqty');
         if (inp) { inp.value = String(s.sizes[k]); inp.dispatchEvent(new Event('input', { bubbles: true })); }
       });
     });
