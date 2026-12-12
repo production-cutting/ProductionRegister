@@ -958,6 +958,244 @@
     '</section>';
   }
 
+  /* ------------------------------------------------------- the sheet's spreads
+     He uploads his cutting sheet here and then finds a PO by the last digits of
+     its number; the sheet's own laying numbers come up, and one tap puts them on
+     the order instead of typing them. Uploading the same sheet again updates the
+     rows it already has. */
+  function sheetCard() {
+    return '<section class="szcard sheetcard rise" id="sheetCard">' +
+      '<div class="szcard-h"><h3>' + esc(t('Spreads from the sheet')) + '</h3></div>' +
+      '<div class="sheetrow">' +
+        '<label class="btn filebtn"><input type="file" id="sheetFile" accept=".xlsx,.xls,.csv" hidden>' +
+          '<span>' + esc(t('Upload the sheet')) + '</span></label>' +
+        '<span class="hint" id="sheetNote"></span>' +
+      '</div>' +
+      '<label class="fld"><span>' + esc(t('Last digits of the PO')) + '</span>' +
+        '<input id="sheetPo" type="text" inputmode="numeric" autocomplete="off" placeholder="9090" maxlength="12">' +
+        '<span class="hint">' + esc(t('Type the last digits and the spreads come up.')) + '</span></label>' +
+      '<div id="sheetResults"></div>' +
+    '</section>';
+  }
+
+  function wireSheet() {
+    var file = $('sheetFile');
+    if (file) file.addEventListener('change', function () {
+      var f = file.files && file.files[0];
+      if (!f) return;
+      readSheetFile(f);
+      file.value = '';
+    });
+    var po = $('sheetPo');
+    if (po) {
+      var timer = null;
+      po.addEventListener('input', function () {
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(searchSpreads, 220);
+      });
+    }
+  }
+
+  /* the sheet's own columns are read by their names: the sizes are the columns
+     between Laying No and Qty, so nothing depends on where they sit */
+  function readSheetRows(ws) {
+    var grid = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, blankrows: false, defval: '' });
+    var headAt = -1;
+    for (var i = 0; i < Math.min(grid.length, 25); i++) {
+      var row = grid[i] || [];
+      for (var j = 0; j < row.length; j++) {
+        var cell = String(row[j] == null ? '' : row[j]).replace(/\s+/g, ' ').trim().toLowerCase();
+        if (cell === 'po no' || cell === 'po number' || cell === 'po') { headAt = i; break; }
+      }
+      if (headAt >= 0) break;
+    }
+    if (headAt < 0) return [];
+    var head = (grid[headAt] || []).map(function (c) { return String(c == null ? '' : c).replace(/\s+/g, ' ').trim(); });
+    function col(re) { for (var k = 0; k < head.length; k++) if (re.test(head[k])) return k; return -1; }
+    var iPo = col(/^po\s*(no|number)?$/i);
+    var iProj = col(/^project[\s-]*colou?r$/i);
+    var iBatch = col(/^batch$/i);
+    var iLay = col(/^laying\s*no$/i);
+    var iQty = col(/^qty$/i);
+    var iType = col(/^type$/i);
+    var iDate = col(/^date$/i);
+    var iRec = col(/^record\s*by$/i);
+    var iSv = col(/^s\.?v\.?\s*name$/i);
+    var iShift = col(/^shifts$/i);
+    var iSent = col(/^sent\s*to$/i);
+    var iStatus = col(/^status$/i);
+    var sizeCols = [];
+    if (iLay >= 0 && iQty > iLay) {
+      for (var k = iLay + 1; k < iQty; k++) if (head[k]) sizeCols.push({ at: k, label: head[k] });
+    }
+    function day(v) {
+      if (v instanceof Date) {
+        return v.getFullYear() + '-' + pad2(v.getMonth() + 1) + '-' + pad2(v.getDate());
+      }
+      var t = String(v == null ? '' : v).trim();
+      var iso = dateToISO(t);
+      return iso || t;
+    }
+    var out = [];
+    for (var r = headAt + 1; r < grid.length; r++) {
+      var g = grid[r] || [];
+      var po = iPo >= 0 ? String(g[iPo] == null ? '' : g[iPo]).trim() : '';
+      var pc = iProj >= 0 ? String(g[iProj] == null ? '' : g[iProj]).trim() : '';
+      if (!po && !pc) continue;
+      var sizes = {};
+      sizeCols.forEach(function (c) {
+        var v = g[c.at];
+        var n = Number(v);
+        if (v !== '' && v != null && isFinite(n) && n > 0) sizes[c.label] = String(Math.round(n));
+      });
+      out.push({
+        po: po,
+        project_color: pc,
+        laying_no: iLay >= 0 ? String(g[iLay] == null ? '' : g[iLay]).trim() : '',
+        batch: iBatch >= 0 ? String(g[iBatch] == null ? '' : g[iBatch]).trim() : '',
+        day: iDate >= 0 ? day(g[iDate]) : '',
+        sizes: sizes,
+        qty: iQty >= 0 ? String(g[iQty] == null ? '' : g[iQty]).trim() : '',
+        extra: {
+          type: iType >= 0 ? String(g[iType] == null ? '' : g[iType]).trim() : '',
+          record_by: iRec >= 0 ? String(g[iRec] == null ? '' : g[iRec]).trim() : '',
+          sv_name: iSv >= 0 ? String(g[iSv] == null ? '' : g[iSv]).trim() : '',
+          shifts: iShift >= 0 ? String(g[iShift] == null ? '' : g[iShift]).trim() : '',
+          sent_to: iSent >= 0 ? String(g[iSent] == null ? '' : g[iSent]).trim() : '',
+          status: iStatus >= 0 ? String(g[iStatus] == null ? '' : g[iStatus]).trim() : '',
+        },
+      });
+    }
+    return out;
+  }
+
+  function readSheetFile(file) {
+    var note = $('sheetNote');
+    if (note) note.textContent = t('Reading the sheet…');
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var wb = XLSX.read(new Uint8Array(reader.result), { type: 'array', cellDates: true, sheets: ['Daily'] });
+        var name = (wb.SheetNames || [])[0];
+        if (!name) { if (note) note.textContent = t('That sheet has no Daily tab on it.'); return; }
+        var rows = readSheetRows(wb.Sheets[name]);
+        if (!rows.length) { if (note) note.textContent = t('No spreads were found on that sheet.'); return; }
+        if (note) note.textContent = t('Loading') + ' ' + rows.length + '…';
+        uploadSheetRows(rows, file.name || 'sheet', note);
+      } catch (err) {
+        if (note) note.textContent = err.message || String(err);
+      }
+    };
+    reader.onerror = function () { if (note) note.textContent = t('That file could not be read.'); };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function uploadSheetRows(rows, source, note) {
+    var CHUNK = 400, at = 0, written = 0;
+    function next() {
+      var part = rows.slice(at, at + CHUNK);
+      if (!part.length) {
+        if (note) note.textContent = t('Sheet loaded') + ' · ' + written + ' ' + t('spreads');
+        toast(t('Sheet loaded'));
+        searchSpreads();
+        return;
+      }
+      api('/api/sheets/import', { method: 'POST', body: { source: source, rows: part } })
+        .then(function (d) {
+          written += (d && d.written) || part.length;
+          at += CHUNK;
+          if (note) note.textContent = t('Loading') + ' ' + Math.min(at, rows.length) + ' / ' + rows.length;
+          next();
+        })
+        .catch(function (err) {
+          if (note) note.textContent = err.message;
+          if (err.status === 401) leaveApp(err.message);
+        });
+    }
+    next();
+  }
+
+  function searchSpreads() {
+    var box = $('sheetResults');
+    var inp = $('sheetPo');
+    if (!box || !inp) return;
+    var digits = String(inp.value || '').replace(/\D/g, '');
+    if (!digits) { box.innerHTML = ''; return; }
+    api('/api/sheets/spreads?po=' + encodeURIComponent(digits)).then(function (d) {
+      var pos = (d && d.pos) || [];
+      if (!pos.length) { box.innerHTML = '<div class="note">' + esc(t('No spreads found for that PO.')) + '</div>'; return; }
+      box.innerHTML = pos.map(function (p, pi) {
+        var spreads = p.spreads || [];
+        return '<div class="shpos">' +
+          '<div class="shph"><b>' + esc(t('Po No')) + ' ' + esc(p.po || '') + '</b>' +
+            (p.project_color ? '<span>' + esc(p.project_color) + '</span>' : '') +
+            '<span class="shcount">' + spreads.length + ' ' + esc(t('spreads')) + '</span>' +
+            '<button class="btn" type="button" data-usepos="' + pi + '">' + esc(t('Use these spreads')) + '</button></div>' +
+          '<div class="shlist">' + spreads.map(function (s) {
+            var sz = Object.keys(s.sizes || {}).map(function (k) { return k + ' ' + s.sizes[k]; }).join(' · ');
+            return '<div class="shspread"><b>' + esc(t('Laying No')) + ' ' + esc(String(s.laying_no || '')) + '</b>' +
+              (sz ? '<span>' + esc(sz) + '</span>' : '') +
+              (s.qty ? '<i>' + esc(t('Quantity')) + ' ' + esc(String(s.qty)) + '</i>' : '') + '</div>';
+          }).join('') + '</div>' +
+        '</div>';
+      }).join('');
+      window.__sheetPos = pos;
+      Array.prototype.forEach.call(box.querySelectorAll('[data-usepos]'), function (b) {
+        b.addEventListener('click', function () {
+          var p = (window.__sheetPos || [])[Number(b.getAttribute('data-usepos'))];
+          if (p) useSheetSpreads(p);
+        });
+      });
+    }).catch(function (err) { box.innerHTML = '<div class="gate-err">' + esc(err.message) + '</div>'; });
+  }
+
+  /* one tap: the PO goes in, and one laying per sheet laying arrives with the
+     sheet's own numbers in it */
+  function useSheetSpreads(p) {
+    if ($('fPo') && p.po) $('fPo').value = p.po;
+    var spreads = p.spreads || [];
+    var wanted = [];
+    spreads.forEach(function (s) {
+      Object.keys(s.sizes || {}).forEach(function (k) {
+        var base = String(k).split(' ')[0];
+        if (wanted.indexOf(base) < 0) wanted.push(base);
+      });
+    });
+    var master = $('szMaster');
+    if (master) {
+      wanted.forEach(function (base) {
+        var chipBtn = master.querySelector('.chipbtn[data-size="' + base.replace(/"/g, '') + '"]');
+        if (!chipBtn) {
+          var chips = master.querySelector('.chips');
+          chipBtn = document.createElement('button');
+          chipBtn.type = 'button';
+          chipBtn.className = 'chipbtn';
+          chipBtn.setAttribute('data-size', base);
+          chipBtn.innerHTML = '<b>' + esc(base) + '</b>';
+          chips.appendChild(chipBtn);
+        }
+        if (!chipBtn.classList.contains('on')) chipBtn.click();
+      });
+    }
+    var box = $('layings');
+    if (box) box.innerHTML = '';
+    spreads.forEach(function (s, i) {
+      addLaying();
+      var block = box.lastElementChild;
+      if (!block) return;
+      var lno = block.querySelector('.lno');
+      if (lno) lno.value = s.laying_no || String(i + 1);
+      Object.keys(s.sizes || {}).forEach(function (k) {
+        var base = String(k).split(' ')[0];
+        var inp = block.querySelector('.szpick[data-size="' + base.replace(/"/g, '') + '"] .szqty');
+        if (inp) { inp.value = String(s.sizes[k]); inp.dispatchEvent(new Event('input', { bubbles: true })); }
+      });
+    });
+    syncSizeRows();
+    syncTotals();
+    toast(t('Spreads put on the order'));
+  }
+
   function renderEntry() {
     var page = $('page');
     var today = todayISO();
@@ -1000,6 +1238,8 @@
           fldInput('fSuprem', 'Suprem', 'text', '') +
         '</div>' +
 
+        sheetCard() +
+
         sizeMaster() +
 
         '<div class="szcard">' +
@@ -1029,6 +1269,7 @@
     addLaying();
     syncTotals();
     loadModelNames();
+    wireSheet();
 
     $('fModel').addEventListener('input', function () { modelHint(); });
     $('fModel').addEventListener('change', function () {
