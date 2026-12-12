@@ -1223,7 +1223,7 @@
           if (!sz) return '';
           var bits = Object.keys(sz).filter(function (k) { return sz[k] && sz[k][key]; })
             .map(function (k) { return esc(k) + ' ' + esc(String(sz[k][key])); });
-          return bits.length ? '<div class="shplanrow"><em>' + esc(label) + '</em>' + bits.join(' · ') + '</div>' : '';
+          return bits.length ? '<div class="shplanrow"><em>' + esc(label) + '</em> ' + bits.join(' · ') + '</div>' : '';
         }
         return '<div class="shpos">' +
           '<div class="shph"><b>' + esc(t('Po No')) + ' ' + esc(p.po || '') + '</b>' +
