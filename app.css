@@ -778,3 +778,7 @@ html[data-theme="light"] { --line2: #cec6b6; --soft: #f8f3e9; }
   body.printing-srt #srtSheet .futab td { background: var(--panel) !important; }
   @page { size: A4 landscape; margin: 8mm; }
 }
+
+/* what the sheet read for a laying, for him to confirm against */
+.sheetread { margin: 6px 0 2px; font-size: var(--fs-11); color: var(--dim); line-height: 1.5; }
+.sheetread b { color: var(--tx); font-weight: 600; margin-inline-end: 6px; }
