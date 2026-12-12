@@ -1642,6 +1642,95 @@
 
   function fuNum(map, size) { var v = map && map[size]; return Number(v) || 0; }
 
+  /* What came in, what went out and what is left in sorting, size by size.
+     The came-in numbers are the order's own typed figures, the went-out numbers
+     are typed here when the sorting out date is written, and the only figure
+     the site works out is what is left. */
+  function sortingBlock(r) {
+    var f = r.fields || {};
+    var sizes = orderSizesOf(f);
+    var inMap = typedPlus5(f);
+    var outMap = (f.sortOut && typeof f.sortOut === 'object') ? f.sortOut : {};
+    var editing = state.srtEdit === r.id;
+    var inV = sizes.map(function (s) { var v = inMap[String(s.size)]; return (v == null || v === '') ? null : Number(v); });
+    var outV = sizes.map(function (s) { var v = outMap[String(s.size)]; return (v == null || v === '') ? null : Number(v); });
+    var leftV = sizes.map(function (s, i) { return inV[i] == null ? null : inV[i] - (outV[i] || 0); });
+    function sum(list) { return list.reduce(function (n, v) { return n + (v == null ? 0 : v); }, 0); }
+    function line(label, vals, cls, inputs) {
+      return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><th class="fulab">' + esc(t(label)) + '</th>' +
+        sizes.map(function (s, i) {
+          if (inputs) {
+            return '<td><input class="fuin srtin" inputmode="numeric" data-size="' + esc(s.size) +
+              '" value="' + (outV[i] == null ? '' : outV[i]) + '" aria-label="' + esc(label + ' ' + s.size) + '"></td>';
+          }
+          if (vals[i] == null) return '<td><i class="fudash">—</i></td>';
+          return '<td>' + esc(String(vals[i])) + '</td>';
+        }).join('') +
+        '<td class="futot">' + esc(String(sum(vals))) + '</td></tr>';
+    }
+    return '<section class="card pad rise srt">' +
+      '<div class="phead"><h2>' + esc(t('Sorting')) + '</h2>' +
+        '<span class="sub">' + esc(t('What came in, what went out, and what is left in sorting, size by size.')) +
+          (f.outDate ? ' · ' + esc(t('Sorting Out Date')) + ' ' + esc(isoToTyped(f.outDate)) : '') + '</span>' +
+        '<div class="spacer"></div>' +
+        (editing
+          ? '<button class="btn pri" type="button" id="srtSave">' + esc(t('Save')) + '</button>' +
+            '<button class="btn" type="button" id="srtCancel">' + esc(t('Cancel')) + '</button>'
+          : '<button class="btn" type="button" id="srtEdit">' + esc(t('Edit the numbers')) + '</button>') +
+      '</div>' +
+      (editing
+        ? '<div class="fgrid srtform">' +
+            fldInput('srtOut', 'Sorting Out Date', 'text', isoToTyped(f.outDate || ''),
+              'inputmode="numeric" placeholder="12-12-2026" autocomplete="off" spellcheck="false" maxlength="10"') +
+          '</div><span class="hint" id="srtNote"></span>'
+        : '') +
+      (sizes.length
+        ? '<div class="fuwrap"><table class="futab srtab"><thead><tr><th class="fulab">' + esc(t('Sorting')) + '</th>' +
+            sizes.map(function (s) { return '<th>' + esc(s.size) + '</th>'; }).join('') +
+            '<th class="futot">' + esc(t('Total')) + '</th></tr></thead><tbody>' +
+            line('Came in', inV, 'req') +
+            line('Went out', outV, 'srtout', editing) +
+            line('Left in sorting', leftV, 'srtleft') +
+          '</tbody></table></div>'
+        : '<div class="note">' + esc(t('This order has no sizes recorded yet.')) + '</div>') +
+    '</section>';
+  }
+
+  function wireSorting(r) {
+    if ($('srtEdit')) $('srtEdit').addEventListener('click', function () { state.srtEdit = r.id; renderOrder(); });
+    if ($('srtCancel')) $('srtCancel').addEventListener('click', function () { state.srtEdit = null; renderOrder(); });
+    if ($('srtSave')) $('srtSave').addEventListener('click', function () { saveSorting(r); });
+  }
+
+  function saveSorting(r) {
+    var btn = $('srtSave');
+    var note = $('srtNote');
+    var raw = String(($('srtOut') || {}).value || '').trim();
+    var iso = raw ? dateToISO(raw) : '';
+    if (raw && !iso) { if (note) note.textContent = t('Write the date like 12-12-2026.'); return; }
+    var out = {};
+    document.querySelectorAll('.srtin').forEach(function (el) {
+      var v = String(el.value || '').trim();
+      if (v !== '') out[el.getAttribute('data-size')] = v;
+    });
+    if (btn) btn.disabled = true;
+    if (note) note.textContent = '';
+    api('/api/entries/' + r.id + '/sorting', { method: 'POST', body: { outDate: iso, out: out } })
+      .then(function (data) {
+        var entry = data && data.entry;
+        var list = state.entries || [];
+        for (var i = 0; i < list.length; i++) if (Number(list[i].id) === Number(r.id)) list[i] = entry;
+        state.srtEdit = null;
+        toast(t('Saved'));
+        renderOrder();
+      })
+      .catch(function (err) {
+        if (btn) btn.disabled = false;
+        if (note) note.textContent = err.message;
+        if (err.status === 401) leaveApp(err.message);
+      });
+  }
+
   function renderOrder() {
     var page = $('page');
     var r = orderById(state.orderId);
@@ -1708,6 +1797,8 @@
         '<span class="hint">' + esc(t('Prints the receipt on its own, the same sheet as the paper.')) + '</span>' +
       '</div>' +
 
+      sortingBlock(r) +
+
       '<section class="card pad rise fut">' +
         '<div class="phead"><h2>' + esc(t('Cutting follow-up')) + '</h2>' +
           '<span class="sub">' + esc(t('Required, plus five percent, and what was actually cut, printed and sewn.')) + '</span>' +
@@ -1742,6 +1833,7 @@
     if ($('fuEdit')) $('fuEdit').addEventListener('click', function () { state.fuEdit = r.id; renderOrder(); });
     if ($('fuCancel')) $('fuCancel').addEventListener('click', function () { state.fuEdit = null; renderOrder(); });
     if ($('fuSave')) $('fuSave').addEventListener('click', function () { saveFollowup(r); });
+    wireSorting(r);
     drawSpreads(r);
   }
 
