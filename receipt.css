@@ -26,9 +26,10 @@
 /* 2. brand cell + date cell carrying the QR */
 .pr-head { display: grid; grid-template-columns: 58.3% 41.7%; border: 1px solid #000; border-top: 0; height: 31.44mm; }
 .pr-logo { border-right: 1px solid #000; display: flex; align-items: center; justify-content: center; padding: 2mm; }
-.pr-brand { width: 41.8mm; height: 6.7mm; display: block; }
-.pr-brand rect { fill: #8a1028; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-.pr-brand text { fill: #212a40; font-family: Inter, Arial, Helvetica, sans-serif; font-size: 6.1px; font-weight: 700;
+/* the mark is his own file, 400 px wide, so 34 mm keeps it at its own
+   resolution on a 300 dpi print instead of stretching it */
+.pr-brand { width: 34mm; height: auto; display: block;
+  print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   stroke: #212a40; stroke-width: .13; paint-order: stroke;
   print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 .pr-when { display: grid; grid-template-rows: 5.41mm 1fr; min-width: 0; }
