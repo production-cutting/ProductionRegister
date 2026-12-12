@@ -754,3 +754,27 @@ html[data-theme="light"] { --line2: #cec6b6; --soft: #f8f3e9; }
 .shspread { display: flex; gap: 10px; flex-wrap: wrap; font-size: var(--fs-12); color: var(--dim); }
 .shspread b { color: var(--tx); font-weight: 600; }
 .shspread i { font-style: normal; }
+
+/* printing the sorting block on its own, in the site's own colours: the block
+   is copied into #srtSheet and everything else leaves the page, backgrounds and
+   all, so what prints is what he sees */
+@media print {
+  body.printing-srt, body.printing-srt html {
+    background: #0b0b0e !important; color-scheme: dark !important;
+    color: var(--tx) !important;
+  }
+  body.printing-srt * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  body.printing-srt > *:not(#srtSheet) { display: none !important; }
+  body.printing-srt > #srtSheet {
+    display: block !important; position: static !important; inset: auto !important;
+    padding: 10mm !important; background: var(--bg) !important;
+  }
+  body.printing-srt #srtSheet .srt { border: 0 !important; background: transparent !important; padding: 0 !important; }
+  body.printing-srt #srtSheet .srtc,
+  body.printing-srt #srtSheet .futab th,
+  body.printing-srt #srtSheet .futab td { background: var(--panel) !important; }
+  @page { size: A4 landscape; margin: 8mm; }
+}
