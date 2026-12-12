@@ -1196,12 +1196,12 @@
       if (!block) return;
       var lno = block.querySelector('.lno');
       if (lno) lno.value = s.laying_no || String(i + 1);
-      var read = Object.keys(s.sizes || {}).map(function (k) { return k + ' ' + s.sizes[k]; }).join(' · ');
+      var read = Object.keys(s.sizes || {}).map(function (k) { return k + ' ' + s.sizes[k]; }).join(' \u00b7 ');
       var line = document.createElement('p');
       line.className = 'sheetread';
       line.innerHTML = '<b>' + esc(t('Read from the sheet')) + '</b> ' +
         (read ? esc(read) : esc(t('no sizes on this laying'))) +
-        (s.qty ? ' · ' + esc(t('Quantity')) + ' ' + esc(String(s.qty)) : '');
+        (s.qty ? ' \u00b7 ' + esc(t('Quantity')) + ' ' + esc(String(s.qty)) : '');
       var err = block.querySelector('.lnoerr');
       if (err && err.parentNode === block) block.insertBefore(line, err);
       else block.appendChild(line);
@@ -1211,7 +1211,7 @@
     toast(t('Spreads put on the order'));
   }
 
-  function renderEntry() {  function renderEntry() {
+  function renderEntry() {
     var page = $('page');
     var today = todayISO();
     var typeList = ['Other', 'Short', 'Sweatshirt', 'Hoodie', 'T-shirt', 'Pants'];
