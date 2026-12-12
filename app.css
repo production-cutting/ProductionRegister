@@ -722,3 +722,22 @@ html[data-theme="light"] { --line2: #cec6b6; --soft: #f8f3e9; }
 .szmaster .chips { margin-bottom: 2px; }
 .szpick.nox { grid-template-columns: minmax(0, 1fr) 130px; }
 @media (max-width: 560px) { .szpick.nox { grid-template-columns: minmax(0, 1fr) 96px; } }
+
+/* what came in, what went out, and what is still in sorting */
+.srtgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.srtc {
+  border: 1px solid var(--line); border-radius: calc(12px * var(--rk));
+  background: var(--panel); padding: 12px 14px;
+}
+.srtc em { display: block; font-style: normal; font-size: var(--fs-11); letter-spacing: .06em;
+  text-transform: uppercase; color: var(--dim); }
+.srtc b { display: block; font-size: 22px; font-weight: 700; margin-top: 3px;
+  font-variant-numeric: tabular-nums; }
+.srtc span { display: block; font-size: var(--fs-11); color: var(--dim); margin-top: 2px; }
+.srtc.srtleft { border-color: color-mix(in srgb, var(--ac) 45%, var(--line)); }
+.srtform { margin-top: 4px; }
+
+/* the sorting table: what came in, what went out, what is left */
+.srtab .srtleft th, .srtab .srtleft td { font-weight: 700; }
+.srtab .srtout td { color: var(--tx); }
+.srtform { margin-bottom: 8px; }
