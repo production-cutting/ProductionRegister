@@ -985,8 +985,8 @@
         '<div class="phead" style="margin-top:6px"><h2>' + esc(t('More details')) + '</h2></div>' +
         '<div class="fgrid">' +
           fldInput('fBatch', 'BATCH', 'text', '') +
-          fldInput('fIn', 'Sorting In Date', 'date', today) +
-          fldInput('fOut', 'Sorting Out Date', 'date', '') +
+          fldInput('fIn', 'Sorting In Date', 'text', isoToTyped(today), 'inputmode="numeric" placeholder="12-12-2026" autocomplete="off" spellcheck="false" maxlength="10"') +
+          fldInput('fOut', 'Sorting Out Date', 'text', '', 'inputmode="numeric" placeholder="12-12-2026" autocomplete="off" spellcheck="false" maxlength="10"') +
           fldInput('fRibana', 'Ribana', 'text', '') +
           fldInput('fSuprem', 'Suprem', 'text', '') +
         '</div>' +
@@ -1273,6 +1273,8 @@
     var colour = String($('fColour').value || '').trim();
     var po = $('fPo').value.trim();
     if (!po || !model || !colour) { note.textContent = t('Fill the required fields first.'); return; }
+    if (String($('fIn').value || '').trim() && !dateToISO($('fIn').value)) { note.textContent = t('Write the date like 12-12-2026.'); return; }
+    if (String($('fOut').value || '').trim() && !dateToISO($('fOut').value)) { note.textContent = t('Write the date like 12-12-2026.'); return; }
     if (!layings.length) { note.textContent = t('Tap a size to add it'); return; }
     /* the order's quantity is the Order Qty + 5% figures, size by size;
        when those are not filled yet it falls back to the laying rows */
@@ -1291,8 +1293,8 @@
       customer: $('fCustomer').value.trim(),
       batch: $('fBatch').value.trim(),
       type: pickedType(),
-      inDate: $('fIn').value,
-      outDate: $('fOut').value,
+      inDate: dateToISO($('fIn').value),
+      outDate: dateToISO($('fOut').value),
       orderQty: orderSum,
       cutQty: cutSizes.reduce(function (n, s) { return n + s.qty; }, 0),
       orderSizes: orderSizes,
@@ -1410,8 +1412,8 @@
         '<select id="fColourFilter"><option value="">' + esc(t('Colour')) + '</option>' +
           coloursIn.map(function (c) { return '<option value="' + esc(c) + '"' + (F.colour === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') +
         '</select>' +
-        '<input id="fFrom" type="date" value="' + esc(F.from) + '" title="' + esc(t('From')) + '">' +
-        '<input id="fTo" type="date" value="' + esc(F.to) + '" title="' + esc(t('To')) + '">' +
+        '<input id="fFrom" type="text" value="' + esc(isoToTyped(F.from)) + '" placeholder="12-12-2026" inputmode="numeric" autocomplete="off" maxlength="10" title="' + esc(t('From')) + '">' +
+        '<input id="fTo" type="text" value="' + esc(isoToTyped(F.to)) + '" placeholder="12-12-2026" inputmode="numeric" autocomplete="off" maxlength="10" title="' + esc(t('To')) + '">' +
         '<span class="tsum" id="tsum"></span>' +
       '</div>' +
       '</div>';
@@ -1475,8 +1477,16 @@
     });
     $('fModelFilter').addEventListener('change', function () { F.model = this.value; drawOrders(); });
     $('fColourFilter').addEventListener('change', function () { F.colour = this.value; drawOrders(); });
-    $('fFrom').addEventListener('change', function () { F.from = this.value; drawOrders(); });
-    $('fTo').addEventListener('change', function () { F.to = this.value; drawOrders(); });
+    $('fFrom').addEventListener('change', function () {
+      F.from = dateToISO(this.value);
+      if (F.from) this.value = isoToTyped(F.from);
+      drawOrders();
+    });
+    $('fTo').addEventListener('change', function () {
+      F.to = dateToISO(this.value);
+      if (F.to) this.value = isoToTyped(F.to);
+      drawOrders();
+    });
     if ($('exportBtn')) $('exportBtn').addEventListener('click', function () { exportRows(rows); });
   }
 
@@ -2553,6 +2563,29 @@
     var m = String(d.getMonth() + 1).padStart(2, '0');
     var day = String(d.getDate()).padStart(2, '0');
     return d.getFullYear() + '-' + m + '-' + day;
+  }
+
+  /* The two dates he types: he writes them with dashes, 12-12-2026, and a
+     slash or a dot is taken the same way. What is stored stays the stored
+     form, 2026-12-12, and every date the site shows keeps the shape it had. */
+  function pad2(v) {
+    var t = String(v == null ? '' : v).trim();
+    return t.length < 2 ? '0' + t : t;
+  }
+
+  function dateToISO(v) {
+    var s = String(v == null ? '' : v).trim();
+    if (!s) return '';
+    var m = /^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/.exec(s);
+    if (m) return m[1] + '-' + pad2(m[2]) + '-' + pad2(m[3]);
+    m = /^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/.exec(s);
+    if (m) return m[3] + '-' + pad2(m[2]) + '-' + pad2(m[1]);
+    return '';
+  }
+
+  function isoToTyped(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+    return m ? m[3] + '-' + m[2] + '-' + m[1] : String(iso || '');
   }
 
   function formatDate(iso) {
