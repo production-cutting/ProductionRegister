@@ -149,17 +149,11 @@
     }).join('');
   }
 
-  /* The EROĞLU mark: three red bars, the middle one shorter, then the wordmark.
-     Drawn as vector so it stays sharp at print size and prints in colour.
-     To use a real logo file instead, this one line is the only change:
-     return '<img class="pr-brand" src="logo.svg" alt="EROĞLU">'; */
+  /* The EROĞLU mark as he sent it, on the printed sheet only: the wordmark in
+     dark blue with the three red bars, cut out of the white background of his
+     file so it sits on the paper without a box round it. */
   function brandMark() {
-    return '<svg class="pr-brand" viewBox="0 0 41.8 6.7" role="img" aria-label="EROĞLU">' +
-      '<rect x="0" y="0" width="8.25" height="1.55"/>' +
-      '<rect x="0" y="2.58" width="6.4" height="1.55"/>' +
-      '<rect x="0" y="5.15" width="8.25" height="1.55"/>' +
-      '<text x="12.1" y="5.67" textLength="29.6" lengthAdjust="spacing">EROĞLU</text>' +
-      '</svg>';
+    return '<img class="pr-brand" src="logo.png" alt="ERO\u011eLU">';
   }
 
   /* records saved before the laying rows existed carry one flat size list with
