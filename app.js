@@ -1095,10 +1095,12 @@
       }
       for (var r2 = 0; r2 < headAt; r2++) {
         var row2 = grid[r2] || [];
-        /* the row's name is its first cell that carries words, not the
-           stray 0s sitting to the left of "Cutting" */
+        /* the row's name sits in the columns left of the sizes: the first
+           cell there that carries words, not the stray 0s beside "Cutting",
+           and not the dropdown lists stacked down the far right of the sheet */
+        var leftEnd = sizeCols.length ? sizeCols[0].at : 4;
         var lab = '', first = '';
-        for (var c2 = 0; c2 < row2.length; c2++) {
+        for (var c2 = 0; c2 < leftEnd; c2++) {
           var t2 = String(row2[c2] == null ? '' : row2[c2]).replace(/\s+/g, ' ').trim();
           if (!t2) continue;
           if (!first) first = t2;
