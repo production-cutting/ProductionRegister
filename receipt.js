@@ -13,13 +13,14 @@
   var NAME = 'PRODUCTION REGISTER';
 
   /* sheet order of the size columns */
-  var ORDER = ['XXS 1-2', 'XS 2-3', 'S 3-4', 'M 4-5', 'L 5-6', 'XL 6-7', '2XL 7-8',
-    '3XL 8-9', '4XL 9-10', '5XL 10-11', '6XL 11-12', '12-13', '13-14', '9-12 14-15',
-    /* the forms used before, kept so an older record still sorts where it
-       always did */
+  var ORDER = [
     'XXS', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', '6XL',
     '1-2', '2-3', '3-4', '4-5', '5-6', '6-7', '7-8', '8-9', '9-10',
-    '10-11', '11-12',
+    '10-11', '11-12', '12-13', '13-14', '14-15',
+    /* the joined and slash forms, kept so a record made before them still
+       sorts where it always did */
+    'XXS 1-2', 'XS 2-3', 'S 3-4', 'M 4-5', 'L 5-6', 'XL 6-7', '2XL 7-8',
+    '3XL 8-9', '4XL 9-10', '5XL 10-11', '6XL 11-12', '9-12 14-15',
     '1/2', '2/3', '3/4', '4/5', '5/6', '6/7', '7/8', '8/9', '9/10',
     '10/11', '11/12', '12/13', '13/14', '14/15'];
 
