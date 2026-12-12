@@ -1235,15 +1235,20 @@
     syncSizeRows();
     syncTotals();
     rows = spreads.length;
-    var gone = Object.keys(missed);
+    var goneAll = [], goneSome = [];
+    Object.keys(missed).forEach(function (k) {
+      if (missed[k] >= rows) goneAll.push(k);
+      else goneSome.push(k + ' (' + missed[k] + '/' + rows + ')');
+    });
     var note = $('sheetNote');
     if (note) {
       if (!filled) {
         note.textContent = t('None of the sizes you picked are on this PO in the sheet. Pick the sizes the sheet has, or type the numbers yourself.');
-      } else if (gone.length) {
-        note.textContent = t('The sheet has no column for') + ' ' + gone.join(', ') + ' ' + t('on this PO, so those boxes are left for you to type.');
       } else {
-        note.textContent = t('Sheet loaded') + ' · ' + filled + ' ' + t('numbers put in') + ' · ' + rows + ' ' + t('spreads');
+        var parts = [t('numbers put in') + ' ' + filled + ' · ' + rows + ' ' + t('spreads')];
+        if (goneAll.length) parts.push(t('no column on this PO for') + ' ' + goneAll.join(', '));
+        if (goneSome.length) parts.push(t('not on every spread') + ': ' + goneSome.join(', '));
+        note.textContent = parts.join(' · ');
       }
     }
     toast(filled ? t('Spreads put on the order') : t('No sheet numbers for the sizes you picked.'));
