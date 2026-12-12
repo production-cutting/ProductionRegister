@@ -1180,34 +1180,14 @@
     }).catch(function (err) { box.innerHTML = '<div class="gate-err">' + esc(err.message) + '</div>'; });
   }
 
-  /* one tap: the PO goes in, and one laying per sheet laying arrives with the
-     sheet's own numbers in it */
+  /* One tap: the PO goes in and one laying per sheet laying arrives, numbered
+     the sheet's way, with what the sheet read for it written underneath. The
+     sizes are not picked for him and no number is filled in: he picks the sizes
+     in the Sizes card and types the numbers, with the sheet's reading in front
+     of him to confirm against. */
   function useSheetSpreads(p) {
     if ($('fPo') && p.po) $('fPo').value = p.po;
     var spreads = p.spreads || [];
-    var wanted = [];
-    spreads.forEach(function (s) {
-      Object.keys(s.sizes || {}).forEach(function (k) {
-        var label = String(k);
-        if (wanted.indexOf(label) < 0) wanted.push(label);
-      });
-    });
-    var master = $('szMaster');
-    if (master) {
-      wanted.forEach(function (label) {
-        var chipBtn = master.querySelector('.chipbtn[data-size="' + label.replace(/"/g, '') + '"]');
-        if (!chipBtn) {
-          var chips = master.querySelector('.chips');
-          chipBtn = document.createElement('button');
-          chipBtn.type = 'button';
-          chipBtn.className = 'chipbtn';
-          chipBtn.setAttribute('data-size', label);
-          chipBtn.innerHTML = '<b>' + esc(label) + '</b>';
-          chips.appendChild(chipBtn);
-        }
-        if (!chipBtn.classList.contains('on')) chipBtn.click();
-      });
-    }
     var box = $('layings');
     if (box) box.innerHTML = '';
     spreads.forEach(function (s, i) {
@@ -1216,18 +1196,22 @@
       if (!block) return;
       var lno = block.querySelector('.lno');
       if (lno) lno.value = s.laying_no || String(i + 1);
-      Object.keys(s.sizes || {}).forEach(function (k) {
-        var label = String(k);
-        var inp = block.querySelector('.szpick[data-size="' + label.replace(/"/g, '') + '"] .szqty');
-        if (inp) { inp.value = String(s.sizes[k]); inp.dispatchEvent(new Event('input', { bubbles: true })); }
-      });
+      var read = Object.keys(s.sizes || {}).map(function (k) { return k + ' ' + s.sizes[k]; }).join(' · ');
+      var line = document.createElement('p');
+      line.className = 'sheetread';
+      line.innerHTML = '<b>' + esc(t('Read from the sheet')) + '</b> ' +
+        (read ? esc(read) : esc(t('no sizes on this laying'))) +
+        (s.qty ? ' · ' + esc(t('Quantity')) + ' ' + esc(String(s.qty)) : '');
+      var err = block.querySelector('.lnoerr');
+      if (err && err.parentNode === block) block.insertBefore(line, err);
+      else block.appendChild(line);
     });
     syncSizeRows();
     syncTotals();
     toast(t('Spreads put on the order'));
   }
 
-  function renderEntry() {
+  function renderEntry() {  function renderEntry() {
     var page = $('page');
     var today = todayISO();
     var typeList = ['Other', 'Short', 'Sweatshirt', 'Hoodie', 'T-shirt', 'Pants'];
