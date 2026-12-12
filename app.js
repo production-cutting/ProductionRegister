@@ -20,8 +20,9 @@
   /* the size on its own: the little range that used to sit under each adult
      chip is gone, and the kids' sizes are numbers already, so they stay */
   var SIZE_ADULTS = ['XXS', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', '6XL'];
-  var SIZE_KIDS = ['1/2', '2/3', '3/4', '4/5', '5/6', '6/7', '7/8', '8/9', '9/10',
-    '10/11', '11/12', '12/13', '13/14', '14/15'];
+  /* the kid sizes are written the way his sheet writes them, with a dash */
+  var SIZE_KIDS = ['1-2', '2-3', '3-4', '4-5', '5-6', '6-7', '7-8', '8-9', '9-10',
+    '10-11', '11-12', '12-13', '13-14', '14-15'];
   var SIZES = SIZE_ADULTS.concat(SIZE_KIDS);
 
   var state = {
