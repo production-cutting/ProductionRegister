@@ -1179,7 +1179,6 @@
           '<div class="shlist">' + spreads.map(function (s) {
             var sz = Object.keys(s.sizes || {}).map(function (k) { return k + ' ' + s.sizes[k]; }).join(' · ');
             return '<div class="shspread"><b>' + esc(t('Laying No')) + ' ' + esc(String(s.laying_no || '')) + '</b>' +
-              (s.batch ? '<span class="shbatch">' + esc(t('BATCH')) + ' ' + esc(String(s.batch)) + '</span>' : '') +
               (sz ? '<span>' + esc(sz) + '</span>' : '') +
               (s.qty ? '<i>' + esc(t('Quantity')) + ' ' + esc(String(s.qty)) + '</i>' : '') + '</div>';
           }).join('') + '</div>' +
@@ -1253,6 +1252,13 @@
     });
     syncSizeRows();
     syncTotals();
+    /* the batches the spreads carry go into the Batch field above, in the
+       sheet's own order and wording, repeats and all */
+    if ($('fBatch')) {
+      var batches = spreads.map(function (s) { return String(s.batch == null ? '' : s.batch).trim(); })
+        .filter(function (b) { return b !== ''; });
+      if (batches.length) $('fBatch').value = batches.join(', ');
+    }
     rows = spreads.length;
     var goneAll = [], goneSome = [];
     Object.keys(missed).forEach(function (k) {
