@@ -934,12 +934,21 @@
           : '') +
       '</div>' +
       (isLaying ? '<p class="lnoerr" hidden></p>' : '') +
+      '<div class="szpicked"></div>' +
+    '</section>';
+  }
+
+  /* The one place the sizes are picked. He taps a size here once and every
+     block below shows that size with an empty box to type the number in, so
+     the same sizes are never picked three times over. */
+  function sizeMaster() {
+    return '<section class="szcard szmaster rise" id="szMaster">' +
+      '<div class="szcard-h"><h3>' + esc(t('Sizes')) + '</h3></div>' +
       '<div class="szgroup"><span class="szgl">' + esc(t('Adults')) + '</span>' +
         '<div class="chips">' + SIZE_ADULTS.map(chip).join('') + '</div></div>' +
       '<div class="szgroup"><span class="szgl">' + esc(t('Kids')) + '</span>' +
         '<div class="chips">' + SIZE_KIDS.map(chip).join('') + '</div></div>' +
-      '<p class="szhint">' + esc(t('Tap a size to add it')) + '</p>' +
-      '<div class="szpicked"></div>' +
+      '<p class="szhint">' + esc(t('Tap a size once: it appears in every block below, and you type the numbers there.')) + '</p>' +
       '<div class="szcustom" hidden>' +
         '<input class="csz" type="text" placeholder="' + esc(t('Size name')) + '" maxlength="24">' +
         '<button type="button" class="btn cszadd">' + esc(t('Add')) + '</button></div>' +
@@ -991,6 +1000,8 @@
           fldInput('fSuprem', 'Suprem', 'text', '') +
         '</div>' +
 
+        sizeMaster() +
+
         '<div class="szcard">' +
           '<div class="szcard-h"><h3>' + esc(t('Order Qty + 5%')) + '</h3></div>' +
           '<div id="orderSizes">' + layingBlock(0, 'order') + '</div>' +
@@ -1031,6 +1042,7 @@
       if (b) pickType(b.getAttribute('data-type'));
     });
     $('addLaying').addEventListener('click', function () { addLaying(); });
+    if ($('szMaster')) $('szMaster').addEventListener('click', onMasterClick);
     $('layings').addEventListener('click', onLayingClick);
     $('layings').addEventListener('input', function (ev) {
       syncTotals(ev);
@@ -1087,44 +1099,87 @@
     var index = box.querySelectorAll('.laying').length;
     box.insertAdjacentHTML('beforeend', layingBlock(index));
     applyI18n(box.lastElementChild);
-    syncTotals();
+    syncSizeRows();
   }
 
   function onLayingClick(ev) {
     var block = ev.target.closest('.laying');
     if (!block) return;
-    var chipBtn = ev.target.closest('.chipbtn');
-    if (chipBtn) {
-      var size = chipBtn.getAttribute('data-size');
-      if (chipBtn.classList.contains('on')) removeSize(block, size);
-      else addSize(block, size);
-      return;
-    }
-    var del = ev.target.closest('.szx');
-    if (del) { removeSize(block, del.closest('.szpick').getAttribute('data-size')); return; }
-    if (ev.target.closest('.addcustom')) {
-      var w = block.querySelector('.szcustom');
-      w.hidden = !w.hidden;
-      if (!w.hidden) w.querySelector('.csz').focus();
-      return;
-    }
-    if (ev.target.closest('.cszadd')) {
-      var inp = block.querySelector('.csz');
-      var v = (inp.value || '').trim();
-      if (v) { addSize(block, v); inp.value = ''; block.querySelector('.szcustom').hidden = true; }
-      return;
-    }
     if (ev.target.closest('.ldel')) {
       var all = document.querySelectorAll('.laying');
       if (all.length === 1) {
-        block.querySelectorAll('.szpick').forEach(function (r) { r.remove(); });
-        block.querySelectorAll('.chipbtn.on').forEach(function (c) { c.classList.remove('on'); });
+        block.querySelectorAll('.szqty').forEach(function (i) { i.value = ''; });
         syncTotals();
       } else {
         block.remove();
         syncTotals();
       }
     }
+  }
+
+  /* tapping a size in the one card, or naming a size of his own */
+  function onMasterClick(ev) {
+    var chipBtn = ev.target.closest('.chipbtn');
+    if (chipBtn) {
+      chipBtn.classList.toggle('on');
+      syncSizeRows();
+      return;
+    }
+    var master = $('szMaster');
+    if (!master) return;
+    if (ev.target.closest('.addcustom')) {
+      var w = master.querySelector('.szcustom');
+      w.hidden = !w.hidden;
+      if (!w.hidden) w.querySelector('.csz').focus();
+      return;
+    }
+    if (ev.target.closest('.cszadd')) {
+      var inp = master.querySelector('.csz');
+      var v = (inp.value || '').trim();
+      if (!v) return;
+      var chips = master.querySelector('.chips');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chipbtn on';
+      btn.setAttribute('data-size', v);
+      btn.innerHTML = '<b>' + esc(v) + '</b>';
+      chips.appendChild(btn);
+      inp.value = '';
+      master.querySelector('.szcustom').hidden = true;
+      syncSizeRows();
+    }
+  }
+
+  function chosenSizes() {
+    var out = [];
+    document.querySelectorAll('#szMaster .chipbtn.on').forEach(function (c) { out.push(c.getAttribute('data-size')); });
+    return out;
+  }
+
+  /* every block that takes a number per size shows the sizes he picked, in the
+     order he picked them, with an empty box for each. A number already typed
+     stays where it is; a size he un-picks leaves every block. */
+  function syncSizeRows() {
+    var sizes = chosenSizes();
+    document.querySelectorAll('.laying .szpicked').forEach(function (picked) {
+      picked.querySelectorAll('.szpick').forEach(function (row) {
+        if (sizes.indexOf(row.getAttribute('data-size')) < 0) row.remove();
+      });
+      sizes.forEach(function (size) {
+        if (picked.querySelector('.szpick[data-size="' + size.replace(/"/g, '') + '"]')) return;
+        var row = document.createElement('div');
+        row.className = 'szpick nox rise';
+        row.setAttribute('data-size', size);
+        row.innerHTML = '<b>' + esc(size) + '</b>' +
+          '<input class="szqty" type="number" min="0" step="1" inputmode="numeric" placeholder="0">';
+        picked.appendChild(row);
+      });
+      sizes.forEach(function (size) {
+        var row = picked.querySelector('.szpick[data-size="' + size.replace(/"/g, '') + '"]');
+        if (row) picked.appendChild(row);
+      });
+    });
+    syncTotals();
   }
 
   function pickType(kind) {
@@ -1152,31 +1207,6 @@
       return typed || 'Other';
     }
     return kind;
-  }
-
-  function addSize(block, size) {
-    var picked = block.querySelector('.szpicked');
-    if (block.querySelector('.szpick[data-size="' + size.replace(/"/g, '') + '"]')) return;
-    var row = document.createElement('div');
-    row.className = 'szpick rise';
-    row.setAttribute('data-size', size);
-    row.innerHTML = '<b>' + esc(size) + '</b>' +
-      '<input class="szqty" type="number" min="0" step="1" inputmode="numeric" placeholder="0">' +
-      '<button type="button" class="btn szx" title="' + esc(t('Remove')) + '" aria-label="' + esc(t('Remove')) + '">' +
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
-    picked.appendChild(row);
-    var chipBtn = block.querySelector('.chipbtn[data-size="' + size.replace(/"/g, '') + '"]');
-    if (chipBtn) chipBtn.classList.add('on');
-    row.querySelector('.szqty').focus();
-    syncTotals();
-  }
-
-  function removeSize(block, size) {
-    var row = block.querySelector('.szpick[data-size="' + size.replace(/"/g, '') + '"]');
-    if (row) row.remove();
-    var chipBtn = block.querySelector('.chipbtn[data-size="' + size.replace(/"/g, '') + '"]');
-    if (chipBtn) chipBtn.classList.remove('on');
-    syncTotals();
   }
 
   function readLaying(block) {
